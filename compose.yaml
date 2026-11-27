@@ -1,0 +1,95 @@
+name: postcode-backend
+
+services:
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/frontend.Dockerfile
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-8080}:8080"
+    networks:
+      - frontend_backend
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      DATABASE_URL: postgresql+psycopg://${APP_ROLE:-postcode_app}:${APP_PASSWORD:-local-app-password}@db:5432/${POSTGRES_DB:-postcode_dev}
+      ML_BASE_URL: http://ml:8080
+    networks:
+      - frontend_backend
+      - backend_db
+      - backend_ml
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  migrate:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["/bin/sh", "-c", "/app/.venv/bin/alembic upgrade head && /app/.venv/bin/python /app/docker/prepare_db_access.py"]
+    environment:
+      MIGRATION_DATABASE_URL: postgresql+psycopg://${MIGRATOR_ROLE:-postcode_migrator}:${MIGRATOR_PASSWORD:-local-migration-password}@db:5432/${POSTGRES_DB:-postcode_dev}
+      APP_ROLE: ${APP_ROLE:-postcode_app}
+    networks:
+      - backend_db
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  db:
+    build:
+      context: .
+      dockerfile: docker/db.Dockerfile
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-postcode_dev}
+      POSTGRES_USER: ${POSTGRES_ADMIN:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:-local-admin-password}
+      MIGRATOR_ROLE: ${MIGRATOR_ROLE:-postcode_migrator}
+      MIGRATOR_PASSWORD: ${MIGRATOR_PASSWORD:-local-migration-password}
+      APP_ROLE: ${APP_ROLE:-postcode_app}
+      APP_PASSWORD: ${APP_PASSWORD:-local-app-password}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - backend_db
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  ml:
+    build:
+      context: ./ml_stub
+      dockerfile: Dockerfile
+    networks:
+      - backend_ml
+
+networks:
+  frontend_backend:
+  backend_db:
+    internal: true
+  backend_ml:
+    internal: true
+
+volumes:
+  postgres_data:
