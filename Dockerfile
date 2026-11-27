@@ -14,6 +14,8 @@ RUN uv sync --locked --python 3.12 --no-dev --no-install-project
 
 COPY app ./app
 COPY docker/prepare_db_access.py ./docker/prepare_db_access.py
+COPY docker/prepare_demo_db.py ./docker/prepare_demo_db.py
+COPY scripts/bootstrap_user.py scripts/seed_demo.py ./scripts/
 
 RUN useradd --create-home --uid 10001 appuser && chown -R appuser:appuser /app
 USER appuser

@@ -19,6 +19,8 @@ class AppState:
         self.ready: bool = False
         self.engine: Engine | None = None
         self.session_factory: sessionmaker | None = None
+        self.demo_engine: Engine | None = None
+        self.demo_session_factory: sessionmaker | None = None
 
 
 def get_app_state(request: Request) -> AppState:

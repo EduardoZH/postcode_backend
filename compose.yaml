@@ -25,6 +25,11 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://${APP_ROLE:-postcode_app}:${APP_PASSWORD:-local-app-password}@db:5432/${POSTGRES_DB:-postcode_dev}
       ML_BASE_URL: http://ml:8080
+      SESSION_TTL_SECONDS: ${SESSION_TTL_SECONDS:-28800}
+      CSRF_HMAC_KEY: ${CSRF_HMAC_KEY:-local-only-csrf-hmac-key-change-before-deployment}
+      TRUSTED_PROXY_CIDRS: ${TRUSTED_PROXY_CIDRS:-172.16.0.0/12}
+      DEMO_MODE: ${DEMO_MODE:-false}
+      DEMO_DATABASE_URL: ${DEMO_DATABASE_URL:-postgresql+psycopg://${APP_ROLE:-postcode_app}:${APP_PASSWORD:-local-app-password}@db:5432/${DEMO_POSTGRES_DB:-postcode_demo}}
     networks:
       - frontend_backend
       - backend_db
@@ -44,10 +49,30 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    command: ["/bin/sh", "-c", "/app/.venv/bin/alembic upgrade head && /app/.venv/bin/python /app/docker/prepare_db_access.py"]
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        if [ "$$DEMO_MODE" = true ]; then
+          /app/.venv/bin/python -m docker.prepare_demo_db
+        fi
+        /app/.venv/bin/alembic upgrade head
+        /app/.venv/bin/python -m docker.prepare_db_access
+        if [ "$$DEMO_MODE" = true ]; then
+          MIGRATION_DATABASE_URL="$$DEMO_MIGRATION_DATABASE_URL" /app/.venv/bin/alembic upgrade head
+          MIGRATION_DATABASE_URL="$$DEMO_MIGRATION_DATABASE_URL" /app/.venv/bin/python -m docker.prepare_db_access
+          /app/.venv/bin/python -m scripts.seed_demo
+        fi
     environment:
+      DATABASE_URL: postgresql+psycopg://${APP_ROLE:-postcode_app}:${APP_PASSWORD:-local-app-password}@db:5432/${POSTGRES_DB:-postcode_dev}
       MIGRATION_DATABASE_URL: postgresql+psycopg://${MIGRATOR_ROLE:-postcode_migrator}:${MIGRATOR_PASSWORD:-local-migration-password}@db:5432/${POSTGRES_DB:-postcode_dev}
+      DEMO_MIGRATION_DATABASE_URL: postgresql+psycopg://${MIGRATOR_ROLE:-postcode_migrator}:${MIGRATOR_PASSWORD:-local-migration-password}@db:5432/${DEMO_POSTGRES_DB:-postcode_demo}
+      DEMO_DATABASE_URL: ${DEMO_DATABASE_URL:-postgresql+psycopg://${APP_ROLE:-postcode_app}:${APP_PASSWORD:-local-app-password}@db:5432/${DEMO_POSTGRES_DB:-postcode_demo}}
+      POSTGRES_ADMIN_URL: postgresql+psycopg://${POSTGRES_ADMIN:-postgres}:${POSTGRES_ADMIN_PASSWORD:-local-admin-password}@db:5432/postgres
       APP_ROLE: ${APP_ROLE:-postcode_app}
+      APP_PASSWORD: ${APP_PASSWORD:-local-app-password}
+      MIGRATOR_ROLE: ${MIGRATOR_ROLE:-postcode_migrator}
+      DEMO_MODE: ${DEMO_MODE:-false}
     networks:
       - backend_db
     depends_on:

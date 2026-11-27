@@ -27,6 +27,7 @@ from fastapi.exceptions import RequestValidationError
 from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.access import router as access_router
 from app.db import database_url, make_engine, make_session_factory
 from app.errors import (
     http_exception_handler,
@@ -71,6 +72,10 @@ async def lifespan(application: FastAPI) -> AsyncIterator[None]:
         await run_in_threadpool(state.engine.dispose)
         state.engine = None
         state.session_factory = None
+    if state.demo_engine is not None:
+        await run_in_threadpool(state.demo_engine.dispose)
+        state.demo_engine = None
+        state.demo_session_factory = None
 
 
 def create_app() -> FastAPI:
@@ -102,8 +107,7 @@ def create_app() -> FastAPI:
 
     # Routers
     application.include_router(health_router)
-
-    # /api/v1 is reserved; B04+ will mount domain routers here.
+    application.include_router(access_router)
 
     return application
 

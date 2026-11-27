@@ -57,6 +57,27 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException) 
     request_id = request.state.request_id
     status = exc.status_code
 
+    code = (exc.headers or {}).get("X-Error-Code")
+    if code:
+        retry = (exc.headers or {}).get("Retry-After")
+        headers = {"Retry-After": retry} if retry else None
+        messages = {
+            "UNAUTHENTICATED": "Authentication required.",
+            "CSRF_INVALID": "CSRF token is invalid.",
+            "CONTEXT_EXPIRED": "Selected context is no longer valid.",
+            "FORBIDDEN": "Access denied.",
+            "NOT_FOUND": "Resource not found.",
+            "SCOPE_FORBIDDEN": "Access denied.",
+            "RATE_LIMITED": "Too many attempts.",
+            "PRECONDITION_REQUIRED": "A required conditional header is missing.",
+            "VERSION_CONFLICT": "The resource version has changed.",
+            "IDEMPOTENCY_CONFLICT": "This idempotency key was used for a different request.",
+            "BAD_REQUEST": "The request is invalid.",
+        }
+        return _response(
+            status, code, messages.get(code, "Request denied."), request_id, extra_headers=headers
+        )
+
     if status == 404:
         return _response(404, "NOT_FOUND", "Resource not found.", request_id)
     if status == 405:

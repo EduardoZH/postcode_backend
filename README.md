@@ -77,6 +77,22 @@ pg_ctl -D /tmp/postcode-pg16 stop
 rm -rf /tmp/postcode-pg16 /tmp/postcode-pg16.log /tmp/postcode-schema-1.sql /tmp/postcode-schema-2.sql
 ```
 
+### Shared command primitives (B05)
+
+The PostgreSQL integration scenarios for B05 use the synthetic local runtime and
+migration DSNs above. The runtime role needs the grants from
+`uv run --locked python -m docker.prepare_db_access` with `MIGRATION_DATABASE_URL`
+and `APP_ROLE` set. Run the command tests and B05 PostgreSQL coverage with:
+
+```sh
+uv run --locked pytest -q tests/test_command_headers.py
+uv run --locked pytest -q tests/integration/test_commands_postgres.py
+```
+
+Set `DATABASE_URL` to the restricted application role and `MIGRATION_DATABASE_URL`
+to the local migration role. Integration tests refuse to run without both values;
+they use generated synthetic IDs and do not read production data.
+
 The application remains running when `DATABASE_URL` is absent or PostgreSQL is down;
 readiness returns the B01 `SERVICE_UNAVAILABLE` envelope until SQL and the expected
 Alembic head are available. Apply migrations explicitly before routing traffic. A
@@ -209,7 +225,94 @@ Docker Engine 29.9.3 `linux/arm64` host, the built PostgreSQL and Nginx images w
 platform emulation warning. Check actual platforms on other hosts with the commands
 above. Docker Compose v2 is required.
 
+## B04 cookie and demo HTTP checks
+
+Compose defaults to `DEMO_MODE=false`: a fresh or existing B03 volume migrates only
+the primary database and does not require a demo database. To enable an isolated demo
+stand later, keep the same Compose project and volume, and set a distinct database and
+runtime role. The migration service creates the database if needed, migrates it, grants
+the runtime role and seeds only synthetic personas:
+
+```sh
+DEMO_MODE=true DEMO_POSTGRES_DB=postcode_demo_local APP_ROLE=postcode_app_demo \
+APP_PASSWORD=local-demo-app-password docker compose -p postcode-local \
+  --env-file .env.example up -d --build --wait
+```
+
+For a new standalone project, use a fresh project name and the same environment
+overrides. To return to non-demo operation, run Compose with `DEMO_MODE=false`; the
+demo database remains isolated on the volume and is not read by the backend.
+
+Use distinct PostgreSQL database names for the primary and demo URLs. For Compose,
+use the same local server and the configured migration and runtime roles for both
+databases. Demo provisioning rejects privileged runtime roles and preserves the
+password and attributes of an existing role. If that role already exists, provide
+its current local password. Existing B04 demo volumes update the standard synthetic
+regional assignment to code `77` during seeding. Other assignments are retained.
+
+Preparation now requires both `DATABASE_URL` and `DEMO_DATABASE_URL`, with the
+configured runtime role and `APP_PASSWORD`. Before any mutation it checks actual
+login credentials against both existing databases (or the primary database when demo
+is absent), plus effective privileges in each existing target. Direct and `PUBLIC`
+DDL grants, role membership, object ownership and excess B04 table/column privileges
+cause refusal. Existing role passwords and attributes are never rewritten. Quoted
+PostgreSQL role names, including names with a hyphen, are supported.
+
+For manual grants run `uv run --locked python -m docker.prepare_db_access` with
+`MIGRATION_DATABASE_URL` and `APP_ROLE`; unsafe existing grants cause refusal instead
+of being silently repaired. Runtime HTTP performs the same privilege checks.
+
+New cookies contain `l1_` or `d1_` followed by the canonical unpadded base64url encoding
+of 32 random bytes. Noncanonical encodings (including nonzero unused bits) are rejected
+before opening either database.
+
+After an upgrade, a browser with a legacy session cookie must sign in again. When a
+selected delegation expires, protected requests return `CONTEXT_EXPIRED`. Refresh
+the session through `GET /api/v1/session` to restore a valid own assignment.
+
+Run these against two disposable PostgreSQL databases, both migrated to `head` with the
+migration role and granted to the runtime role using `docker/prepare_db_access.py`. The
+demo database must be different from the application database. `scripts/seed_demo.py`
+adds only five named synthetic personas to the demo database.
+
+```sh
+export DATABASE_URL='postgresql+psycopg://b04_runtime:b04-runtime-password@127.0.0.1:55437/postcode_b04_final'
+export DEMO_DATABASE_URL='postgresql+psycopg://b04_runtime:b04-runtime-password@127.0.0.1:55437/postcode_b04_final_demo'
+export MIGRATION_DATABASE_URL='postgresql+psycopg://b04_migrator:b04-migration-password@127.0.0.1:55437/postcode_b04_final'
+export DEMO_MIGRATION_DATABASE_URL='postgresql+psycopg://b04_migrator:b04-migration-password@127.0.0.1:55437/postcode_b04_final_demo'
+export DEMO_MODE=true
+export CSRF_HMAC_KEY='synthetic-b04-csrf-key-0123456789'
+uv run --locked python scripts/seed_demo.py
+uv run --locked pytest -q tests/integration/test_access_http.py tests/integration/test_access_policy_postgres.py tests/integration/test_db_smoke.py
+```
+
+The R3 preflight regressions also need `POSTGRES_ADMIN_URL` (the disposable server's
+`postgres` database), `APP_ROLE`, `APP_PASSWORD`, and `MIGRATOR_ROLE`. These must match
+the runtime and migration DSNs above. Run `uv run --locked pytest -q tests/integration`
+to include them. They temporarily grant and revoke privileges on the isolated test
+server, compare roles, ACLs and data before/after rejected preparation, and require an
+administrator connection. Never point this suite at a shared or production database.
+
+The HTTP test inserts and removes its own synthetic account in the application database.
+It verifies normalized-email login, generic authentication failures, cookie attributes,
+CSRF rejection and acceptance, logout/revocation, rate limiting, demo pagination,
+separate-database persona sessions, and Bearer precedence. It does not alter production
+data.
+
+Initial non-demo account credentials are provisioned from an operator shell, outside
+HTTP, using the migration DSN. Password entry is hidden and only an Argon2id verifier is
+stored. For a regional assignment, use the numeric PostgreSQL `region_code` as
+`--scope-id`.
+
+```sh
+uv run --locked python scripts/bootstrap_user.py \
+  --name 'Local Operator' --email operator@example.invalid --role A \
+  --scope-kind network --scope-id network --scope-label 'Technical network'
+```
+
 ## Notes
 
-- `/api/v1` is reserved for public API routes (B04+).
-- Authentication is added in B04.
+- Authentication and the six B04 session/demo routes are implemented.
+- `SESSION_TTL_SECONDS` defaults to 28800 on the local deployment. B04 returns
+  `session.read` and role-specific menu keys in each authenticated context. G1 checks
+  session expiry and these response values against the frontend build.
