@@ -1,4 +1,4 @@
-"""Give the runtime role read access to Alembic's revision marker."""
+"""Apply the table privileges required by the migrated runtime schema."""
 
 from __future__ import annotations
 
@@ -26,11 +26,9 @@ try:
             )
         )
         connection.execute(text(f"GRANT SELECT ON TABLE alembic_version TO {quoted_role}"))
+        connection.execute(text(f"GRANT SELECT, INSERT ON TABLE access_scopes TO {quoted_role}"))
         connection.execute(
-            text(
-                f"GRANT SELECT ON TABLE access_scopes, users, assignments, substitutions "
-                f"TO {quoted_role}"
-            )
+            text(f"GRANT SELECT ON TABLE users, assignments, substitutions TO {quoted_role}")
         )
         connection.execute(text(f"GRANT SELECT, INSERT, UPDATE ON TABLE sessions TO {quoted_role}"))
         connection.execute(
@@ -48,6 +46,26 @@ try:
                 "GRANT SELECT, INSERT, UPDATE ON TABLE idempotency_records, background_jobs "
                 f"TO {quoted_role}"
             )
+        )
+        connection.execute(
+            text(
+                "REVOKE ALL PRIVILEGES ON TABLE regions, climate_cities, building_norms, "
+                "building_norm_factors, organizations, service_zones, offices, "
+                f"passport_versions, office_responsibles FROM {quoted_role}"
+            )
+        )
+        connection.execute(
+            text(
+                "GRANT SELECT ON TABLE regions, climate_cities, building_norms, "
+                f"building_norm_factors, organizations, service_zones TO {quoted_role}"
+            )
+        )
+        connection.execute(text(f"GRANT SELECT, INSERT, UPDATE ON TABLE offices TO {quoted_role}"))
+        connection.execute(
+            text(f"GRANT SELECT, INSERT ON TABLE passport_versions TO {quoted_role}")
+        )
+        connection.execute(
+            text(f"GRANT SELECT, INSERT, UPDATE ON TABLE office_responsibles TO {quoted_role}")
         )
 finally:
     engine.dispose()

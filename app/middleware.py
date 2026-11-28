@@ -55,3 +55,8 @@ class RequestIDMiddleware(BaseHTTPMiddleware):
 
         response.headers["X-Request-ID"] = request_id
         return response
+
+
+def get_request_id(request: Request) -> str:
+    """Extract the server-generated request_id from request state."""
+    return getattr(request.state, "request_id", "unknown")

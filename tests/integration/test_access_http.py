@@ -342,8 +342,8 @@ def test_expired_delegation_is_denied_then_session_recovers_to_own_context(acces
         )
         assert selected.status_code == 200
         assert selected.json()["active_context"]["delegation_id"] == substitution_id
-        assert selected.json()["menu_keys"] == ["my_day", "organization"]
-        assert selected.json()["capabilities"] == ["session.read"]
+        assert selected.json()["menu_keys"] == ["my_day", "organization", "branches"]
+        assert selected.json()["capabilities"] == ["session.read", "GET /branches"]
         with admin_engine.begin() as connection:
             connection.execute(
                 text("UPDATE substitutions SET status='revoked',revoked_at=now() WHERE id=:id"),

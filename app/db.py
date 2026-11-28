@@ -67,13 +67,23 @@ def limited_runtime_role(db: Connection | Session, role: str | None = None) -> b
         ), allowed AS (
             SELECT name, rights FROM (VALUES
                 ('alembic_version',ARRAY['SELECT']),
-                ('access_scopes',ARRAY['SELECT']), ('users',ARRAY['SELECT']),
+                ('access_scopes',ARRAY['SELECT','INSERT']),
+                ('users',ARRAY['SELECT']),
                 ('assignments',ARRAY['SELECT']), ('substitutions',ARRAY['SELECT']),
                 ('sessions',ARRAY['SELECT','INSERT','UPDATE']),
                 ('login_attempts',ARRAY['SELECT','INSERT','UPDATE','DELETE']),
                 ('audit_events',ARRAY['SELECT','INSERT']),
                 ('idempotency_records',ARRAY['SELECT','INSERT','UPDATE']),
-                ('background_jobs',ARRAY['SELECT','INSERT','UPDATE'])
+                ('background_jobs',ARRAY['SELECT','INSERT','UPDATE']),
+                ('offices',ARRAY['SELECT','INSERT','UPDATE']),
+                ('passport_versions',ARRAY['SELECT','INSERT']),
+                ('regions',ARRAY['SELECT']),
+                ('climate_cities',ARRAY['SELECT']),
+                ('building_norms',ARRAY['SELECT']),
+                ('building_norm_factors',ARRAY['SELECT']),
+                ('organizations',ARRAY['SELECT']),
+                ('service_zones',ARRAY['SELECT']),
+                ('office_responsibles',ARRAY['SELECT','INSERT','UPDATE'])
             ) AS matrix(name,rights)
         )
         SELECT NOT EXISTS (

@@ -158,8 +158,12 @@ def _cookie_secure(request: Request) -> bool:
     return False
 
 
+def session_business_date(demo: bool) -> date:
+    return date(2026, 11, 26) if demo else datetime.now(ZoneInfo("Europe/Moscow")).date()
+
+
 def _contexts(db: Session, actor_id: str, demo: bool = False) -> list[dict]:
-    business_date = date(2026, 11, 26) if demo else datetime.now(ZoneInfo("Europe/Moscow")).date()
+    business_date = session_business_date(demo)
     rows = (
         db.execute(
             text("""
@@ -241,7 +245,11 @@ def _session_payload(
         "A": ["my_day", "settings"],
     }
     caps = ["session.read"]
-    business_date = date(2026, 11, 26) if demo else datetime.now(ZoneInfo("Europe/Moscow")).date()
+    menu_keys = menu_by_role[active["role"]]
+    if active["role"] in {"E", "M", "Z", "R"}:
+        caps.append("GET /branches")
+        menu_keys = [*menu_keys, "branches"]
+    business_date = session_business_date(demo)
     return {
         "actor": {"id": user["id"], "full_name": user["full_name"]},
         "contexts": [_context_public(row) for row in rows],
@@ -249,7 +257,7 @@ def _session_payload(
         "business_date": business_date.isoformat(),
         "time_zone": "Europe/Moscow",
         "csrf_token": csrf,
-        "menu_keys": menu_by_role[active["role"]],
+        "menu_keys": menu_keys,
         "capabilities": caps,
     }
 
@@ -357,6 +365,7 @@ def cookie_context(request: Request, db: Session = Depends(get_db)) -> dict:
         "actor_id": row["actor_id"],
         "principal_user_id": context["principal"],
         "assignment_id": context["assignment_id"],
+        "demo": request.cookies.get("session", "").startswith("d1_"),
         **context,
     }
     if context["delegation"]:

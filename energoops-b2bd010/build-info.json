@@ -1,0 +1,45 @@
+{
+  "project": "ЭнергоОПС",
+  "commit": "b2bd0108fba71e753058c345b8529f1df7d62952",
+  "branch": "feature/frontend",
+  "build_command": "cd frontend && pnpm build:demo",
+  "api_base": "/api/v1",
+  "capability": "GET /branches",
+  "demo_login": true,
+  "msw_enabled": false,
+  "checks": {
+    "typecheck": "passed",
+    "lint": "passed",
+    "tests": 226,
+    "test_files": 30,
+    "format_check": "passed",
+    "build": "passed",
+    "diff_check": "passed"
+  },
+  "browser": {
+    "engine": "Chromium via Playwright MCP",
+    "backend": "local HTTP contract fixture, not deployed backend",
+    "viewports": [
+      1440,
+      390
+    ],
+    "employee_own_branch": "1201",
+    "zone_branches": [
+      "1201",
+      "1202"
+    ],
+    "employee_list_after_return": [
+      "1201"
+    ],
+    "previous_1202_via_history": "404 NOT_FOUND, no stale card",
+    "direct_1202_after_reload": "404 NOT_FOUND",
+    "reload_authorized_card": "passed",
+    "session_expiration_on_refresh": "passed",
+    "session_expiration_on_business_request": "passed",
+    "logout": "passed",
+    "cookie_and_csrf": "passed",
+    "service_workers": 0
+  },
+  "pending": "Joint Safari check against deployed backend",
+  "warning": "Main JS chunk 871.68 kB (gzip 256.70 kB), Vite threshold 500 kB"
+}

@@ -28,6 +28,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.access import router as access_router
+from app.branches import router as branches_router
 from app.db import database_url, make_engine, make_session_factory
 from app.errors import (
     http_exception_handler,
@@ -36,6 +37,7 @@ from app.errors import (
     validation_exception_handler,
 )
 from app.health import router as health_router
+from app.lookups import router as lookups_router
 from app.middleware import RequestIDMiddleware
 from app.state import AppState, get_app_state
 
@@ -108,6 +110,8 @@ def create_app() -> FastAPI:
     # Routers
     application.include_router(health_router)
     application.include_router(access_router)
+    application.include_router(branches_router)
+    application.include_router(lookups_router)
 
     return application
 

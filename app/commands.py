@@ -115,15 +115,29 @@ def fingerprint(
     return hashlib.sha256(encoded).digest()
 
 
-def _safe_projection(value: Any) -> Any:
+def _safe_projection(
+    value: Any,
+    *,
+    public_integer_fields: frozenset[tuple[str, str]] = frozenset(),
+    path: tuple[str, ...] = (),
+) -> Any:
     if isinstance(value, Mapping):
-        return {
-            str(k): _safe_projection(v)
-            for k, v in value.items()
-            if not re.search(r"secret|password|token|credential", str(k), re.I)
-        }
+        result = {}
+        for key, item in value.items():
+            name = str(key)
+            if re.search(r"secret|password|token|credential", name, re.I):
+                if path and (path[0], name) in public_integer_fields and type(item) is int:
+                    result[name] = item
+                continue
+            result[name] = _safe_projection(
+                item, public_integer_fields=public_integer_fields, path=(*path, name)
+            )
+        return result
     if isinstance(value, (list, tuple)):
-        return [_safe_projection(item) for item in value]
+        return [
+            _safe_projection(item, public_integer_fields=public_integer_fields, path=path)
+            for item in value
+        ]
     if value is None or isinstance(value, (str, int, float, bool)):
         return value
     raise TypeError("Response projection must contain JSON values")
@@ -164,8 +178,12 @@ def execute_idempotently(
     authorize: Callable[[Session], None],
     command: Callable[[], CommandResponse | SecretReplay | SecretResponse],
     now: datetime | None = None,
+    replay_public_integer_fields: frozenset[tuple[str, str]] = frozenset(),
 ) -> CommandResponse:
-    """Reserve, execute and persist a replay-safe response in one caller transaction."""
+    """Persist a replay-safe response in one caller transaction.
+
+    Public integer exceptions for regular responses are (top-level field, nested key) pairs.
+    """
     now = now or datetime.now(UTC)
     # Leave margin for the DB created_at timestamp to be slightly later than app time.
     expires = now + timedelta(hours=24, minutes=1)
@@ -228,7 +246,9 @@ def execute_idempotently(
             body,
         )
     else:
-        body = _safe_projection(outcome.replay_body)
+        body = _safe_projection(
+            outcome.replay_body, public_integer_fields=replay_public_integer_fields
+        )
         status, secret_marker = outcome.status, False
         initial_response = CommandResponse(
             outcome.status,

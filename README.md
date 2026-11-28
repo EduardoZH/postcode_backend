@@ -273,7 +273,8 @@ the session through `GET /api/v1/session` to restore a valid own assignment.
 Run these against two disposable PostgreSQL databases, both migrated to `head` with the
 migration role and granted to the runtime role using `docker/prepare_db_access.py`. The
 demo database must be different from the application database. `scripts/seed_demo.py`
-adds only five named synthetic personas to the demo database.
+adds five named synthetic personas and two registry records to the demo database.
+The employee persona can switch from branch 1201 to the zone containing both demo branches.
 
 ```sh
 export DATABASE_URL='postgresql+psycopg://b04_runtime:b04-runtime-password@127.0.0.1:55437/postcode_b04_final'
@@ -284,6 +285,13 @@ export DEMO_MODE=true
 export CSRF_HMAC_KEY='synthetic-b04-csrf-key-0123456789'
 uv run --locked python scripts/seed_demo.py
 uv run --locked pytest -q tests/integration/test_access_http.py tests/integration/test_access_policy_postgres.py tests/integration/test_db_smoke.py
+```
+
+Run the B06 registry and lookup checks with the same databases, grants and demo seed.
+
+```sh
+uv run --locked pytest -q tests/integration/test_branches_postgres.py
+make db-smoke
 ```
 
 The R3 preflight regressions also need `POSTGRES_ADMIN_URL` (the disposable server's

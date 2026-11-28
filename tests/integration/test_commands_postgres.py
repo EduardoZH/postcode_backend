@@ -240,7 +240,7 @@ def test_idempotency_audit_jobs_atomic_replay_and_lease(databases) -> None:
                     201,
                     {"id": suffix},
                     {"ETag": '"1"', "Set-Cookie": "not-retained"},
-                    {"id": suffix},
+                    {"id": suffix, "api_token": "synthetic-secret", "token_count": 2},
                 )
 
             return execute_idempotently(
@@ -262,7 +262,7 @@ def test_idempotency_audit_jobs_atomic_replay_and_lease(databases) -> None:
     with admin.connect() as db:
         saved = db.scalar(
             text(
-                "SELECT response_body::text FROM idempotency_records "
+                "SELECT response_body FROM idempotency_records "
                 "WHERE actor_id=:actor AND idempotency_key=:key"
             ),
             {"actor": actor, "key": key},
@@ -275,7 +275,7 @@ def test_idempotency_audit_jobs_atomic_replay_and_lease(databases) -> None:
             {"actor": actor},
         ).one()
         audit, principal, delegation = audit_row
-        assert "synthetic-secret" not in saved
+        assert saved == {"id": suffix}
         assert "synthetic-secret" not in audit
         assert principal == peer and delegation == f"delegation_{suffix}"
         assert (
