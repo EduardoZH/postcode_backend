@@ -67,6 +67,8 @@ After two unsuccessful repair attempts, reassess the task before escalation.
 
 ## Project documentation
 
+All models, including subagents and external workers, are forbidden to read entire CSV files. Inspect at most the first five physical lines of each file, counting the header as line one. Never inspect later lines, reconstruct the file through successive samples, or use tools, scripts, logs, or other agents to bypass this limit. Use the data dictionary for schemas and expected counts. A dataset import may process the files operationally and report aggregate validation results only.
+
 Maintain:
 
 - docs/REQUIREMENTS.md

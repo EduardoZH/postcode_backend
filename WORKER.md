@@ -23,6 +23,8 @@ Run the relevant tests and verification commands.
 
 ## Restrictions
 
+- Never read a whole CSV. For each file you may inspect only the first five physical lines, including the header. Do not inspect later rows, paginate, search across the file, or use scripts, logs or other models to bypass the limit. Use the supplied Markdown dictionary. For a full application import review aggregate validation results only.
+
 - Do not invoke other AI coding agents.
 - Do not start Codex or another Antigravity process.
 - Do not change approved architecture or API contracts without permission.

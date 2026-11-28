@@ -4,7 +4,7 @@ info:
   title: Энергоэффективность отделений · EMS / CMMS
   version: 1.0.0
   description: >-
-    Контракт MVP утверждён с уточнениями в docs/DECISIONS.md. Нормативные источники — docs/primary/API_CONTRACT.md и DATA_DICTIONARY.md. Разделы 01, 13
+    Контракт MVP утверждён с уточнениями в docs/DECISIONS.md. Источник публичного API — docs/primary/API_CONTRACT.md. Словарь текущей поставки — data_1000/data_dictionary.md. Разделы 01, 13
     и 14 применяются ко всему каталогу. x-source-line указывает строку исходной операции.
 servers:
 - url: "/api/v1"
@@ -9868,13 +9868,16 @@ x-protocol: "\nОбозначения доступа:\n- E  - сотрудник
   показания подтверждается отдельным полем.\n- 429 RATE_LIMITED — повтор после Retry-After. 5xx — показать request_id,
   сохранить ввод для повтора.\n"
 x-ml-contract:
+  version: '0.2'
+  status: draft
+  source: '../data_1000/ml_api_contract%20%282%29.md'
   description: >-
-    Внутренний сервис ml. Реальная JSON-схема обмена ожидается от команды ML. Публичный базовый путь /api/v1 к этим маршрутам
-    не применяется.
+    Внутренний HTTP между backend и ML, отдельно от /api/v1. Рабочие поля и единицы описаны в черновике v0.2.
+    Порядок проверки реального сервиса указан в docs/ML_INTEGRATION.md.
   routes:
-    POST /analyze: Пакетный расчёт по сети, на этапе MVP заглушка.
-    POST /predict-norm: Расчёт нормы одного отделения по паспорту, на этапе MVP заглушка.
-    GET /health: Доступность сервиса.
+    POST /analyze: Пакетный расчёт. Готовые блоки — baselines, model_series, energy_indicators и anomalies. Нормы, рекомендации и M&V предварительные.
+    POST /predict-norm: Норма одного ОПС по паспорту. Предварительный контракт этапа 4.
+    GET /health: Доступность сервиса и ml_version.
 x-decisions:
 - Имя cookie — session. Безопасный повтор выпуска токена возвращает HTTP 200 и SECRET_ALREADY_SHOWN (docs/DECISIONS.md).
 - >-

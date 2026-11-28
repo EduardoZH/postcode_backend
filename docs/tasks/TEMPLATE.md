@@ -22,6 +22,8 @@ Files and directories that may be modified.
 
 ## Out of scope
 
+Models must never read a whole CSV. Inspect at most its first five physical lines including the header. Do not access later lines through other tools or successive samples. Use the data dictionary and aggregate import results.
+
 Changes that are not permitted.
 
 ## Implementation requirements
