@@ -109,6 +109,8 @@ def test_limit_cursor_and_allowed_actions() -> None:
         "PATCH /branches/{id}",
     ]
     assert _branch_actions({"status": "active"}, "M") == ["PATCH /branches/{id}"]
-    assert _branch_actions({"status": "active"}, "E") == []
+    assert _branch_actions({"status": "active"}, "E") == ["POST /readings"]
     assert _branch_actions({"status": "closed"}, "R") == []
+    assert _branch_actions({"status": "closed"}, "E") == []
     assert _branch_actions({"status": "merged"}, "R") == []
+    assert _branch_actions({"status": "merged"}, "E") == []

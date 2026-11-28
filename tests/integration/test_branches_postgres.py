@@ -734,23 +734,41 @@ def test_b06_demo_registry_context_switch(monkeypatch) -> None:
     with TestClient(create_app()) as client:
         admin = client.post("/api/v1/demo/session", json={"persona_id": "demo_a"})
         assert admin.status_code == 200, admin.text
-        assert admin.json()["capabilities"] == ["session.read"]
+        assert admin.json()["capabilities"] == ["session.read", "GET /directories"]
+        assert "dirs" in admin.json()["menu_keys"]
         assert "branches" not in admin.json()["menu_keys"]
+        assert "GET /readings" not in admin.json()["capabilities"]
+        assert "POST /equipment" not in admin.json()["capabilities"]
 
         login = client.post("/api/v1/demo/session", json={"persona_id": "demo_e"})
         assert login.status_code == 200, login.text
         session = login.json()
         assert session["active_context"]["role"] == "E"
-        assert "GET /branches" in session["capabilities"]
-        assert "branches" in session["menu_keys"]
+        assert session["menu_keys"] == [
+            "my_day",
+            "branch",
+            "branches",
+            "meters",
+            "resources",
+        ]
+        assert session["capabilities"] == [
+            "session.read",
+            "GET /branches",
+            "GET /equipment",
+            "GET /readings",
+            "POST /readings",
+        ]
+        assert client.get("/api/v1/session").json() == session
         before = client.get("/api/v1/branches")
         assert before.status_code == 200
         assert [branch["id"] for branch in before.json()["items"]] == ["1201"]
+        assert before.json()["items"][0]["allowed_actions"] == ["POST /readings"]
 
         card = client.get("/api/v1/branches/1201")
         assert card.status_code == 200
         assert card.headers["etag"] == '"1"'
         assert card.json()["passport"]["branch_id"] == "1201"
+        assert card.json()["allowed_actions"] == ["POST /readings"]
 
         changed = client.put(
             "/api/v1/session/context",
@@ -758,8 +776,225 @@ def test_b06_demo_registry_context_switch(monkeypatch) -> None:
             headers={"X-CSRF-Token": session["csrf_token"]},
         )
         assert changed.status_code == 200, changed.text
-        assert "GET /branches" in changed.json()["capabilities"]
-        assert "branches" in changed.json()["menu_keys"]
+        # A Z context keeps its own menu and never receives the manual input action.
+        assert changed.json()["menu_keys"] == [
+            "my_day",
+            "zone",
+            "branches",
+            "meters",
+            "resources",
+        ]
+        assert changed.json()["capabilities"] == [
+            "session.read",
+            "GET /branches",
+            "GET /equipment",
+            "GET /readings",
+            "POST /equipment",
+        ]
+        zone_card = client.get("/api/v1/branches/1201")
+        assert zone_card.status_code == 200
+        assert zone_card.json()["allowed_actions"] == []
         after = client.get("/api/v1/branches")
         assert after.status_code == 200
         assert [branch["id"] for branch in after.json()["items"]] == ["1201", "1202"]
+
+        # Switching back to the E context restores the resources screen metadata.
+        back = client.put(
+            "/api/v1/session/context",
+            json={"context_id": "a:a_demo_e"},
+            headers={"X-CSRF-Token": session["csrf_token"]},
+        )
+        assert back.status_code == 200, back.text
+        assert back.json()["menu_keys"] == [
+            "my_day",
+            "branch",
+            "branches",
+            "meters",
+            "resources",
+        ]
+        assert back.json()["capabilities"] == [
+            "session.read",
+            "GET /branches",
+            "GET /equipment",
+            "GET /readings",
+            "POST /readings",
+        ]
+        assert client.get("/api/v1/branches/1201").json()["allowed_actions"] == ["POST /readings"]
+
+        # M keeps the existing registry menu and does not receive manual input.
+        manager = client.post("/api/v1/demo/session", json={"persona_id": "demo_m"})
+        assert manager.status_code == 200, manager.text
+        assert manager.json()["menu_keys"] == [
+            "my_day",
+            "organization",
+            "branches",
+            "meters",
+            "resources",
+        ]
+        assert manager.json()["capabilities"] == [
+            "session.read",
+            "GET /branches",
+            "GET /equipment",
+            "GET /readings",
+        ]
+        manager_card = client.get("/api/v1/branches/1201")
+        assert manager_card.status_code == 200
+        assert manager_card.json()["allowed_actions"] == ["PATCH /branches/{id}"]
+
+
+def test_g2r1_branch_reading_action_by_role_and_status(b06_env) -> None:
+    c: TestClient = b06_env["client"]
+    admin = b06_env["admin"]
+    o1, o2 = b06_env["oid_1"], b06_env["oid_2"]
+
+    # An active branch in the employee scope exposes the manual input command.
+    _login(c, b06_env["u_e1"])
+    card = c.get(f"/api/v1/branches/{o1}")
+    assert card.status_code == 200, card.text
+    assert card.json()["allowed_actions"] == ["POST /readings"]
+    listing = c.get("/api/v1/branches")
+    assert next(row for row in listing.json()["items"] if row["id"] == o1)["allowed_actions"] == [
+        "POST /readings"
+    ]
+
+    # A branch outside the employee scope stays indistinguishable from a missing one.
+    foreign = c.get(f"/api/v1/branches/{o2}")
+    assert foreign.status_code == 404
+    assert foreign.json()["error"]["code"] == "NOT_FOUND"
+    missing = c.get(f"/api/v1/branches/{uuid.uuid4()}")
+    assert missing.status_code == 404
+    assert missing.json()["error"]["code"] == "NOT_FOUND"
+
+    # Registry managers keep the registry action and never receive manual input.
+    _login(c, b06_env["u_m"])
+    manager = c.get(f"/api/v1/branches/{o1}")
+    assert manager.status_code == 200
+    assert manager.json()["allowed_actions"] == ["PATCH /branches/{id}"]
+    _login(c, b06_env["u_r"])
+    regional = c.get(f"/api/v1/branches/{o1}")
+    assert "POST /readings" not in regional.json()["allowed_actions"]
+    assert "POST /branches/{id}/close" in regional.json()["allowed_actions"]
+    _login(c, b06_env["u_z"])
+    technician = c.get(f"/api/v1/branches/{o1}")
+    assert technician.status_code == 200
+    assert technician.json()["allowed_actions"] == []
+    _login(c, b06_env["u_a"])
+    assert c.get(f"/api/v1/branches/{o1}").status_code == 404
+
+    # Closed and merged branches hide the manual input command for E.
+    with admin.begin() as db:
+        db.execute(
+            text(
+                "UPDATE offices SET status = 'closed', version = version + 1 WHERE office_id = :id"
+            ),
+            {"id": o1},
+        )
+    _login(c, b06_env["u_e1"])
+    closed = c.get(f"/api/v1/branches/{o1}")
+    assert closed.status_code == 200
+    assert closed.json()["status"] == "closed"
+    assert closed.json()["allowed_actions"] == []
+    assert (
+        next(row for row in c.get("/api/v1/branches").json()["items"] if row["id"] == o1)[
+            "allowed_actions"
+        ]
+        == []
+    )
+
+    with admin.begin() as db:
+        db.execute(
+            text("""
+                UPDATE offices SET status = 'merged', merged_into_id = :target,
+                  version = version + 1
+                WHERE office_id = :id
+            """),
+            {"target": o2, "id": o1},
+        )
+    merged = c.get(f"/api/v1/branches/{o1}")
+    assert merged.status_code == 200
+    assert merged.json()["status"] == "merged"
+    assert merged.json()["allowed_actions"] == []
+    assert (
+        next(row for row in c.get("/api/v1/branches").json()["items"] if row["id"] == o1)[
+            "allowed_actions"
+        ]
+        == []
+    )
+
+
+def test_g2demo_session_capabilities_roles_and_context_switch(b06_env) -> None:
+    c: TestClient = b06_env["client"]
+    suffix = b06_env["suffix"]
+    o1, o3 = b06_env["oid_1"], b06_env["oid_3"]
+
+    def session_for(uid: str) -> dict:
+        _login(c, uid)
+        response = c.get("/api/v1/session")
+        assert response.status_code == 200
+        return response.json()
+
+    expectations = (
+        (b06_env["u_e1"], True, False),
+        (b06_env["u_m"], False, False),
+        (b06_env["u_z"], False, True),
+        (b06_env["u_r"], False, False),
+        (b06_env["u_r_net"], False, False),
+    )
+    for uid, manual_input, equipment_create in expectations:
+        session = session_for(uid)
+        assert {"meters", "resources", "branches"} <= set(session["menu_keys"])
+        assert {"GET /branches", "GET /equipment", "GET /readings"} <= set(session["capabilities"])
+        assert ("POST /readings" in session["capabilities"]) is manual_input
+        assert ("POST /equipment" in session["capabilities"]) is equipment_create
+        assert "GET /directories" not in session["capabilities"]
+
+    administrator = session_for(b06_env["u_a"])
+    assert "dirs" in administrator["menu_keys"]
+    assert administrator["capabilities"] == ["session.read", "GET /directories"]
+    assert "GET /readings" not in administrator["capabilities"]
+    assert "POST /equipment" not in administrator["capabilities"]
+    assert c.get("/api/v1/directories").status_code == 200
+    assert c.get("/api/v1/directories/resource/entries").status_code == 200
+    denied = c.post(
+        "/api/v1/equipment",
+        json={
+            "branch_id": o1,
+            "kind_id": "meter",
+            "serial": "A-NOT-ALLOWED",
+            "valid_from": "2026-11-26",
+            "next_service_date": "2027-11-26",
+            "reason": "administrator must not create equipment",
+        },
+        headers={"X-CSRF-Token": administrator["csrf_token"], "Idempotency-Key": str(uuid.uuid4())},
+    )
+    assert denied.status_code == 403
+
+    # E -> Z -> E keeps the canonical capabilities of the active context and scope.
+    csrf = _login(c, b06_env["u_e1"])
+    employee = c.get("/api/v1/session").json()
+    assert "POST /readings" in employee["capabilities"]
+    zone = c.put(
+        "/api/v1/session/context",
+        json={"context_id": f"a:asg_e1z_{suffix}"},
+        headers={"X-CSRF-Token": csrf},
+    )
+    assert zone.status_code == 200, zone.text
+    assert set(zone.json()["menu_keys"]) == {
+        "my_day",
+        "zone",
+        "branches",
+        "meters",
+        "resources",
+    }
+    assert "POST /equipment" in zone.json()["capabilities"]
+    assert "POST /readings" not in zone.json()["capabilities"]
+    assert {item["id"] for item in c.get("/api/v1/branches").json()["items"]} == {o1, o3}
+    back = c.put(
+        "/api/v1/session/context",
+        json={"context_id": f"a:asg_e1_{suffix}"},
+        headers={"X-CSRF-Token": zone.json()["csrf_token"]},
+    )
+    assert back.status_code == 200, back.text
+    assert "POST /readings" in back.json()["capabilities"]
+    assert "POST /equipment" not in back.json()["capabilities"]
+    assert {item["id"] for item in c.get("/api/v1/branches").json()["items"]} == {o1}

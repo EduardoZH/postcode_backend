@@ -1,0 +1,41 @@
+{
+  "base_commit": "aad32fc8cc5217908d55cadffc3d74eabd4e13d5",
+  "branch": "feature/frontend",
+  "uncommitted_changes": true,
+  "exact_source_note": "Базовый коммит плюс source-changes.patch. Изменения README и посторонние документы в патч не включены.",
+  "source_patch_sha256": "48def6d30fd2a0b8e1fccf23df86a6cb9b2998dd707f78cbd3b155b4db2adac3",
+  "modified_source_sha256": {
+    "frontend/src/api/metering-endpoints.ts": "c0965edab8348f0aa446fa67e888274beccc7c90a45642ef2702b7e7bd9e4d1e",
+    "frontend/src/mocks/metering-data.ts": "1b651c2e548d133fd8cf6e2cb8a12083ffcd163a1dfd59b7d533efd663f26853",
+    "frontend/src/mocks/metering.test.ts": "b55a359b74e42f4e7608dfe5b1541b01293d8221929569683dccf26875971c6e",
+    "frontend/src/mocks/analytics.test.ts": "64a9eb01e2f093af06501fbe537bbd7dff547aef9a1512db61b18a7b5fd7235f",
+    "frontend/src/mocks/imports.test.ts": "ad17d69035ae7af376301c3a4467c5439e018c4aeb56bca39267cf8f97543ea0",
+    "frontend/src/mocks/quality.test.ts": "f590a9ec2583e4e53fd539cbecd968a3f7a16951e7f3388757f1e67a904697f1",
+    "frontend/src/api/metering-endpoints.test.ts": "d0ef305fc404d7c9861d5a0034a7adc06c168f1b9f4bfd417d6273158996a470"
+  },
+  "command": "VITE_DEMO_MODE=true VITE_MSW_ENABLED=false pnpm build",
+  "working_directory": "/Users/main/Documents/postcode/frontend",
+  "api_base": "/api/v1",
+  "demo_personas_enabled": true,
+  "msw_enabled": false,
+  "node": "26.13.1",
+  "pnpm": "11.25.0",
+  "test_results": {
+    "tests": 263,
+    "test_files": 35,
+    "status": "passed",
+    "typecheck": "passed",
+    "lint": "passed",
+    "format": "passed",
+    "build": "passed"
+  },
+  "archive_sha256": "2746560da2ac9c9bf84016149da25516f11b8689ddf5bd1e5255fe25cf2eef38",
+  "files_sha256": {
+    "assets/index-BnnUCqyZ.css": "32e4572560fe17b314ac9573178e0617d73c203721031346e1685eb77cf6dae4",
+    "assets/index-qkVqQbrr.js": "dd4ca5c213f87a9d6de6780a384f208477458f965951dd28e2773b0e427be419",
+    "assets/logo-A5eZ0Dqc.svg": "7f2f0c29aea02a13c4baf2537f6ade8ab35355c5e2c3289d857a1b55f891f0e7",
+    "assets/sheet-presentation-BwtCjnYf.js": "e6353a2f692df593fa87b9035f0d15cd28adfe6cffec241eb4810c8cf5864986",
+    "index.html": "a6c8bf085a9d216ee44eccf5efcc993ad9187d8def8513234fc221fec01730f4",
+    "mockServiceWorker.js": "8879107b27c6b198285c8ef22b6d6f81eeb88ade487f58219556bdfd75ecee99"
+  }
+}

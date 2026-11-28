@@ -1,0 +1,338 @@
+diff --git a/frontend/src/api/metering-endpoints.ts b/frontend/src/api/metering-endpoints.ts
+index c23ad45..b5970e7 100644
+--- a/frontend/src/api/metering-endpoints.ts
++++ b/frontend/src/api/metering-endpoints.ts
+@@ -52,7 +52,13 @@ export function meteringEndpoints(client: ApiClient) {
+   return {
+     meteringBranches: () => all<BranchSummary>(client, '/branches'),
+     equipmentKinds: () => all<DirectoryEntry>(client, '/directories/equipment/entries'),
+-    meteringResources: () => all<ResourceChoice>(client, '/directories/resource/entries'),
++    meteringResources: async (): Promise<ResourceChoice[]> => {
++      const entries = await all<Omit<ResourceChoice, 'bands'> & { tariff_bands: string[] }>(
++        client,
++        '/directories/resource/entries',
++      );
++      return entries.map(({ tariff_bands, ...resource }) => ({ ...resource, bands: tariff_bands }));
++    },
+     equipment: (filters: EquipmentFilters, cursor?: string, signal?: AbortSignal) =>
+       client.get<ApiList<Equipment>>('/equipment', {
+         query: { ...filters, cursor, limit: 10 },
+diff --git a/frontend/src/mocks/analytics.test.ts b/frontend/src/mocks/analytics.test.ts
+index 0c0fa6b..cc12bde 100644
+--- a/frontend/src/mocks/analytics.test.ts
++++ b/frontend/src/mocks/analytics.test.ts
+@@ -133,8 +133,19 @@ describe('P7 analytics and permissions', () => {
+       complete: true,
+       per_visitor: null,
+     });
+-    expect(x.rows.find((r) => r.resource_id === 'heat')?.quantity).toBeNull();
+-    expect(x.totals_by_resource).toHaveLength(2);
++    expect(x.rows.find((r) => r.resource_id === 'heat')).toMatchObject({
++      quantity: '2',
++      cost_rub: '4360.00',
++      unit: 'Гкал',
++      complete: true,
++    });
++    expect(x.rows.find((r) => r.resource_id === 'water')).toMatchObject({
++      quantity: '10',
++      cost_rub: '425.00',
++      unit: 'м³',
++      complete: true,
++    });
++    expect(x.totals_by_resource).toHaveLength(3);
+     const trend = await read<Trend>(
+       await req(
+         '/analytics/trend?resource_id=electricity&from_month=2026-09&to_month=2026-11&branch_id=1201',
+diff --git a/frontend/src/mocks/imports.test.ts b/frontend/src/mocks/imports.test.ts
+index 5ac33a4..8df67a7 100644
+--- a/frontend/src/mocks/imports.test.ts
++++ b/frontend/src/mocks/imports.test.ts
+@@ -147,6 +147,8 @@ describe('import templates, preview and atomic transaction', () => {
+     expect([...readingRecords]).toEqual(before);
+   });
+   it('reports a wrong header as row 1, future dates, DB duplicates and file duplicates', async () => {
++    ensureMeteringSeed();
++    const before = structuredClone([...readingRecords]);
+     const f = new FormData();
+     f.set('kind', 'readings');
+     f.set('file', new Blob(['BAD;Счётчик;Дата;Показание\n' + line().join(';')]), 'bad.csv');
+@@ -156,7 +158,7 @@ describe('import templates, preview and atomic transaction', () => {
+     const b = await batch([line('2026-11-27'), line('2026-11-25'), line(), line()]);
+     expect(b.status).toBe('invalid');
+     expect(new Set(b.errors.map((e) => e.code))).toEqual(new Set(['FUTURE_DATE', 'DUPLICATE']));
+-    expect(readingRecords.size).toBe(20);
++    expect([...readingRecords]).toEqual(before);
+   });
+   it('builds staged intervals in chronological order, preserves author and recomputes the following record', async () => {
+     ensureMeteringSeed();
+diff --git a/frontend/src/mocks/metering-data.ts b/frontend/src/mocks/metering-data.ts
+index 48ace81..99b5b80 100644
+--- a/frontend/src/mocks/metering-data.ts
++++ b/frontend/src/mocks/metering-data.ts
+@@ -41,6 +41,16 @@ export const resources: ResourceChoice[] = [
+     bands: ['Основной'],
+     archived: false,
+   },
++  {
++    id: 'water',
++    version: 1,
++    allowed_actions: [],
++    key: 'resource',
++    name: 'Водоснабжение',
++    unit: 'м³',
++    bands: ['Основной'],
++    archived: false,
++  },
+ ];
+ export const equipmentKinds: DirectoryEntry[] = [
+   {
+@@ -274,6 +284,29 @@ export function newReading(
+ export function ensureMeteringSeed() {
+   if (seeded) return;
+   seeded = true;
++  // Synthetic demo values, independent series and tariffs for each resource.
++  const additionalMeters = [
++    { resourceId: 'water', prefix: 'ВД-', price: '42.50', values: ['100', '110', '118'] },
++    { resourceId: 'heat', prefix: 'ТЕП-', price: '2180', values: ['20', '22', '25'] },
++  ] as const;
++  for (const region of ['region-1', 'region-2']) {
++    for (const seed of additionalMeters) {
++      const resource = resources.find((r) => r.id === seed.resourceId)!;
++      const id = 'tariff-' + region + '-' + resource.id + '-2025-01-01';
++      tariffRecords.set(id, {
++        id,
++        version: 1,
++        allowed_actions: [],
++        region_id: region,
++        resource_id: resource.id,
++        unit: resource.unit,
++        band: 'Основной',
++        price_rub: seed.price,
++        effective_from: '2025-01-01',
++        reason: 'Демонстрационный тариф',
++      });
++    }
++  }
+   for (const region of ['region-1', 'region-2'])
+     for (const [date, price] of [
+       ['2025-01-01', '5'],
+@@ -335,6 +368,33 @@ export function ensureMeteringSeed() {
+     readings.push(newReading(e, 'nov-' + id, '2026-11-25', '1200', author, 'demo'));
+     for (const row of calculateSeries(e, readings))
+       readingRecords.set(row.id, { ...row, version: row.id === 'reading-demo' ? 3 : 1 });
++    for (const seed of additionalMeters) {
++      const resource = resources.find((r) => r.id === seed.resourceId)!;
++      const meter: Equipment = {
++        ...e,
++        id: 'meter-' + resource.id + '-' + b.id,
++        serial: seed.prefix + b.code,
++        resource: { id: resource.id, label: resource.name },
++        unit: resource.unit,
++        next_service_date: '2027-09-01',
++      };
++      equipmentRecords.set(meter.id, meter);
++      // Complete October for these channels; 1202 still lacks its electricity final reading.
++      const series = [
++        newReading(
++          meter,
++          'baseline-' + meter.id,
++          '2026-09-30',
++          seed.values[0],
++          author,
++          'commission',
++          true,
++        ),
++        newReading(meter, 'oct-' + meter.id, '2026-10-31', seed.values[1], author, 'demo'),
++        newReading(meter, 'nov-' + meter.id, '2026-11-25', seed.values[2], author, 'demo'),
++      ];
++      for (const row of calculateSeries(meter, series)) readingRecords.set(row.id, row);
++    }
+   }
+   const boiler: Equipment = {
+     ...equipmentRecords.get('meter-demo')!,
+diff --git a/frontend/src/mocks/metering.test.ts b/frontend/src/mocks/metering.test.ts
+index b3decf1..774ae1b 100644
+--- a/frontend/src/mocks/metering.test.ts
++++ b/frontend/src/mocks/metering.test.ts
+@@ -329,6 +329,9 @@ describe('reading validation and journal', () => {
+     const created = await read<{ equipment: Equipment }>(
+       await post('/equipment', 'ops', { ...equipmentInput, resource_id: 'heat', serial: 'HEAT' }),
+     );
++    const { tariffRecords } = await import('./metering-data');
++    for (const [id, tariff] of tariffRecords)
++      if (tariff.resource_id === 'heat') tariffRecords.delete(id);
+     const missing = await read<Reading>(
+       await post('/readings', 'e1201', {
+         ...readingInput,
+@@ -785,7 +788,7 @@ describe('equipment commissioning preserves closed periods', () => {
+     const after = await getPeriod('1203', '2026-10');
+     expect(after.status).toBe('closed');
+     expect(after.missing_meter_ids).toEqual([]);
+-    expect(after.expected_meters).toBe(1);
++    expect(after.expected_meters).toBe(3);
+   });
+ });
+ 
+@@ -851,3 +854,90 @@ it('§14.4: a new Day tariff leaves Night and another region unchanged', async (
+   expect(tariffAt('region-2', 'electricity', 'Основной', '2026-10-31')).toEqual(otherRegion);
+   expect([...readingRecords.values()].filter((r) => r.branch_id === '2201')).toEqual(otherReadings);
+ });
++
++describe('demo water and heat meters', () => {
++  it.each(['e1201', 'employee-backup', 'municipal', 'ops', 'region', 'network'])(
++    '%s can see all three resource channels in every accessible demo branch',
++    async (actor) => {
++      const response = await req('/branches?limit=200', { actor });
++      expect(response.status).toBe(200);
++      const branches = await read<ApiList<{ id: string }>>(response);
++      expect(branches.items.length).toBeGreaterThan(0);
++      for (const branch of branches.items) {
++        const equipment = await read<ApiList<Equipment>>(
++          await req('/equipment?branch_id=' + branch.id + '&limit=200', { actor }),
++        );
++        expect(
++          equipment.items
++            .filter((e) => e.resource)
++            .map((e) => e.resource!.id)
++            .sort(),
++        ).toEqual(['electricity', 'heat', 'water']);
++        const journal = await read<ApiList<Reading>>(
++          await req('/readings?branch_id=' + branch.id + '&month=2026-11', { actor }),
++        );
++        for (const [resource, unit, cost] of [
++          ['water', 'м³', '340.00'],
++          ['heat', 'Гкал', '6540.00'],
++        ]) {
++          const row = journal.items.find((r) => r.resource_id === resource);
++          expect(row).toMatchObject({ unit, cost_rub: cost, is_baseline: false });
++          expect(row?.warnings).not.toContain('missing_tariff');
++        }
++      }
++    },
++  );
++
++  it.each([
++    ['water', 'м³', '119', '42.50'],
++    ['heat', 'Гкал', '26', '2180.00'],
++  ])(
++    'Z can create a %s meter and E can enter readings for the seeded meter',
++    async (resource, unit, value, cost) => {
++      const choices = await read<ApiList<{ id: string; unit: string }>>(
++        await req('/directories/resource/entries', { actor: 'ops' }),
++      );
++      expect(choices.items.find((r) => r.id === resource)).toMatchObject({ unit });
++      const create = await post('/equipment', 'ops', {
++        ...equipmentInput,
++        resource_id: resource,
++        serial: 'NEW-' + resource,
++      });
++      expect(create.status).toBe(201);
++      const created = await read<{ equipment: Equipment; initial_reading_id: string }>(create);
++      expect(created.equipment.resource?.id).toBe(resource);
++      expect(created.equipment.unit).toBe(unit);
++      expect(
++        (await read<Reading>(await req('/readings/' + created.initial_reading_id))).is_baseline,
++      ).toBe(true);
++      const body = { ...readingInput, meter_id: 'meter-' + resource + '-1201', value };
++      const validationResponse = await post('/readings/validate', 'e1201', {
++        ...body,
++        purpose: 'manual',
++      });
++      expect(validationResponse.status).toBe(200);
++      const validation = await read<ReadingValidation>(validationResponse);
++      expect(validation.valid).toBe(true);
++      const savedResponse = await post('/readings', 'e1201', {
++        ...body,
++        acknowledged_warnings: validation.warnings.map((w) => w.code),
++      });
++      expect(savedResponse.status).toBe(201);
++      expect(await read<Reading>(savedResponse)).toMatchObject({
++        resource_id: resource,
++        unit,
++        consumption: '1',
++        cost_rub: cost,
++      });
++      expect(
++        (await post('/equipment', 'e1201', { ...equipmentInput, resource_id: resource })).status,
++      ).toBe(403);
++      expect((await req('/equipment/meter-' + resource + '-2201', { actor: 'e1201' })).status).toBe(
++        404,
++      );
++      expect((await req('/equipment/meter-' + resource + '-1201', { actor: 'admin' })).status).toBe(
++        404,
++      );
++    },
++  );
++});
+diff --git a/frontend/src/mocks/quality.test.ts b/frontend/src/mocks/quality.test.ts
+index dba1f02..5a6bbdd 100644
+--- a/frontend/src/mocks/quality.test.ts
++++ b/frontend/src/mocks/quality.test.ts
+@@ -65,8 +65,8 @@ describe('quality projection and scope', () => {
+     expect(network.rows).toHaveLength(7);
+     expect(regional.rows.some((r) => r.branch.id === '2201')).toBe(false);
+     expect(network.rows.some((r) => r.branch.id === '2201')).toBe(true);
+-    expect(regional.totals.missing_final_count).toBe(6);
+-    expect(network.totals.missing_final_count).toBe(7);
++    expect(regional.totals.missing_final_count).toBe(18);
++    expect(network.totals.missing_final_count).toBe(21);
+     const single = await data<QualitySummary>(
+       await request('/quality?month=2026-10&branch_id=1202'),
+     );
+@@ -112,7 +112,7 @@ describe('quality projection and scope', () => {
+       await request('/quality?month=2026-11&branch_id=1201'),
+     );
+     expect(November.totals).toEqual({
+-      missing_final_count: 1,
++      missing_final_count: 3,
+       overdue_service_count: 1,
+       suspicious_reading_count: 1,
+     });
+diff --git a/frontend/src/api/metering-endpoints.test.ts b/frontend/src/api/metering-endpoints.test.ts
+new file mode 100644
+index 0000000..0c4b6eb
+--- /dev/null
++++ b/frontend/src/api/metering-endpoints.test.ts
+@@ -0,0 +1,42 @@
++import { expect, it, vi } from 'vitest';
++import { ApiClient } from './client';
++import { meteringEndpoints } from './metering-endpoints';
++
++it('reads water and heat tariff bands from contract-only paginated directory responses', async () => {
++  const entry = (id: string, name: string, unit: string, tariff_bands: string[]) => ({
++    id,
++    name,
++    unit,
++    tariff_bands,
++    key: 'resource',
++    version: 1,
++    archived: false,
++    allowed_actions: [],
++  });
++  const fetcher = vi
++    .fn<typeof fetch>()
++    .mockResolvedValueOnce(
++      new Response(
++        JSON.stringify({
++          items: [entry('water-id', 'Водоснабжение', 'м³', ['Основной'])],
++          next_cursor: 'page-2',
++        }),
++      ),
++    )
++    .mockResolvedValueOnce(
++      new Response(
++        JSON.stringify({
++          items: [entry('heat-id', 'Тепло', 'Гкал', ['Общий', 'Льготный'])],
++          next_cursor: null,
++        }),
++      ),
++    );
++  const resources = await meteringEndpoints(new ApiClient({ fetcher })).meteringResources();
++  expect(resources.map(({ id, unit, bands }) => ({ id, unit, bands }))).toEqual([
++    { id: 'water-id', unit: 'м³', bands: ['Основной'] },
++    { id: 'heat-id', unit: 'Гкал', bands: ['Общий', 'Льготный'] },
++  ]);
++  expect(fetcher.mock.calls[1]?.[0]).toBe(
++    '/api/v1/directories/resource/entries?cursor=page-2&limit=200',
++  );
++});

@@ -15,7 +15,7 @@ RUN uv sync --locked --python 3.12 --no-dev --no-install-project
 COPY app ./app
 COPY docker/prepare_db_access.py ./docker/prepare_db_access.py
 COPY docker/prepare_demo_db.py ./docker/prepare_demo_db.py
-COPY scripts/bootstrap_user.py scripts/seed_demo.py scripts/seed_g2.py ./scripts/
+COPY scripts/bootstrap_user.py scripts/seed_demo.py scripts/seed_g2.py scripts/seed_demo_water_heat.py ./scripts/
 
 RUN useradd --create-home --uid 10001 appuser \
     && mkdir -p /var/lib/postcode/files \

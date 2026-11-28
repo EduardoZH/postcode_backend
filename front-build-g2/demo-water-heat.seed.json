@@ -1,0 +1,1129 @@
+{
+  "format": "energoops-demo-seed-spec-v1",
+  "description": "Спецификация для серверной миграции, не формат API-импорта. Все demo_id сопоставить с реальными ID. expected_derived — ожидания проверки, вычисляются сервером. Существующие данные не перезаписывать.",
+  "reference_business_date": "2026-11-26",
+  "resources": [
+    {
+      "demo_id": "water",
+      "key": "resource",
+      "name": "Водоснабжение",
+      "unit": "м³",
+      "tariff_bands": [
+        "Основной"
+      ],
+      "archived": false
+    },
+    {
+      "demo_id": "heat",
+      "key": "resource",
+      "name": "Тепло",
+      "unit": "Гкал",
+      "tariff_bands": [
+        "Основной"
+      ],
+      "archived": false
+    }
+  ],
+  "equipment_kinds": [
+    {
+      "demo_id": "meter",
+      "key": "equipment",
+      "name": "Счётчик",
+      "archived": false
+    }
+  ],
+  "branches_for_mapping": [
+    {
+      "demo_id": "1201",
+      "code": "101000",
+      "region_demo_id": "region-1",
+      "zone_demo_id": "zone-1",
+      "organization_demo_id": "org-1",
+      "status": "active"
+    },
+    {
+      "demo_id": "1202",
+      "code": "105064",
+      "region_demo_id": "region-1",
+      "zone_demo_id": "zone-1",
+      "organization_demo_id": "org-1",
+      "status": "active"
+    },
+    {
+      "demo_id": "1203",
+      "code": "107078",
+      "region_demo_id": "region-1",
+      "zone_demo_id": "zone-1",
+      "organization_demo_id": "org-1",
+      "status": "active"
+    },
+    {
+      "demo_id": "1204",
+      "code": "109012",
+      "region_demo_id": "region-1",
+      "zone_demo_id": "zone-2",
+      "organization_demo_id": "org-2",
+      "status": "active"
+    },
+    {
+      "demo_id": "1205",
+      "code": "119019",
+      "region_demo_id": "region-1",
+      "zone_demo_id": "zone-1",
+      "organization_demo_id": "org-1",
+      "status": "active"
+    },
+    {
+      "demo_id": "1206",
+      "code": "125009",
+      "region_demo_id": "region-1",
+      "zone_demo_id": "zone-1",
+      "organization_demo_id": "org-1",
+      "status": "closed"
+    },
+    {
+      "demo_id": "2201",
+      "code": "190000",
+      "region_demo_id": "region-2",
+      "zone_demo_id": "zone-3",
+      "organization_demo_id": "org-3",
+      "status": "active"
+    }
+  ],
+  "tariffs": [
+    {
+      "region_demo_id": "region-1",
+      "resource_demo_id": "water",
+      "unit": "м³",
+      "band": "Основной",
+      "price_rub": "42.50",
+      "effective_from": "2025-01-01",
+      "reason": "Демонстрационный тариф"
+    },
+    {
+      "region_demo_id": "region-1",
+      "resource_demo_id": "heat",
+      "unit": "Гкал",
+      "band": "Основной",
+      "price_rub": "2180",
+      "effective_from": "2025-01-01",
+      "reason": "Демонстрационный тариф"
+    },
+    {
+      "region_demo_id": "region-2",
+      "resource_demo_id": "water",
+      "unit": "м³",
+      "band": "Основной",
+      "price_rub": "42.50",
+      "effective_from": "2025-01-01",
+      "reason": "Демонстрационный тариф"
+    },
+    {
+      "region_demo_id": "region-2",
+      "resource_demo_id": "heat",
+      "unit": "Гкал",
+      "band": "Основной",
+      "price_rub": "2180",
+      "effective_from": "2025-01-01",
+      "reason": "Демонстрационный тариф"
+    }
+  ],
+  "equipment": [
+    {
+      "demo_id": "meter-water-1201",
+      "branch_demo_id": "1201",
+      "kind_demo_id": "meter",
+      "resource_demo_id": "water",
+      "serial": "ВД-101000",
+      "unit": "м³",
+      "tariff_band": "Основной",
+      "valid_from": "2026-09-30",
+      "valid_to": null,
+      "next_service_date": "2027-09-01",
+      "previous_meter_id": null,
+      "replacement_meter_id": null
+    },
+    {
+      "demo_id": "meter-heat-1201",
+      "branch_demo_id": "1201",
+      "kind_demo_id": "meter",
+      "resource_demo_id": "heat",
+      "serial": "ТЕП-101000",
+      "unit": "Гкал",
+      "tariff_band": "Основной",
+      "valid_from": "2026-09-30",
+      "valid_to": null,
+      "next_service_date": "2027-09-01",
+      "previous_meter_id": null,
+      "replacement_meter_id": null
+    },
+    {
+      "demo_id": "meter-water-1202",
+      "branch_demo_id": "1202",
+      "kind_demo_id": "meter",
+      "resource_demo_id": "water",
+      "serial": "ВД-105064",
+      "unit": "м³",
+      "tariff_band": "Основной",
+      "valid_from": "2026-09-30",
+      "valid_to": null,
+      "next_service_date": "2027-09-01",
+      "previous_meter_id": null,
+      "replacement_meter_id": null
+    },
+    {
+      "demo_id": "meter-heat-1202",
+      "branch_demo_id": "1202",
+      "kind_demo_id": "meter",
+      "resource_demo_id": "heat",
+      "serial": "ТЕП-105064",
+      "unit": "Гкал",
+      "tariff_band": "Основной",
+      "valid_from": "2026-09-30",
+      "valid_to": null,
+      "next_service_date": "2027-09-01",
+      "previous_meter_id": null,
+      "replacement_meter_id": null
+    },
+    {
+      "demo_id": "meter-water-1203",
+      "branch_demo_id": "1203",
+      "kind_demo_id": "meter",
+      "resource_demo_id": "water",
+      "serial": "ВД-107078",
+      "unit": "м³",
+      "tariff_band": "Основной",
+      "valid_from": "2026-09-30",
+      "valid_to": null,
+      "next_service_date": "2027-09-01",
+      "previous_meter_id": null,
+      "replacement_meter_id": null
+    },
+    {
+      "demo_id": "meter-heat-1203",
+      "branch_demo_id": "1203",
+      "kind_demo_id": "meter",
+      "resource_demo_id": "heat",
+      "serial": "ТЕП-107078",
+      "unit": "Гкал",
+      "tariff_band": "Основной",
+      "valid_from": "2026-09-30",
+      "valid_to": null,
+      "next_service_date": "2027-09-01",
+      "previous_meter_id": null,
+      "replacement_meter_id": null
+    },
+    {
+      "demo_id": "meter-water-1204",
+      "branch_demo_id": "1204",
+      "kind_demo_id": "meter",
+      "resource_demo_id": "water",
+      "serial": "ВД-109012",
+      "unit": "м³",
+      "tariff_band": "Основной",
+      "valid_from": "2026-09-30",
+      "valid_to": null,
+      "next_service_date": "2027-09-01",
+      "previous_meter_id": null,
+      "replacement_meter_id": null
+    },
+    {
+      "demo_id": "meter-heat-1204",
+      "branch_demo_id": "1204",
+      "kind_demo_id": "meter",
+      "resource_demo_id": "heat",
+      "serial": "ТЕП-109012",
+      "unit": "Гкал",
+      "tariff_band": "Основной",
+      "valid_from": "2026-09-30",
+      "valid_to": null,
+      "next_service_date": "2027-09-01",
+      "previous_meter_id": null,
+      "replacement_meter_id": null
+    },
+    {
+      "demo_id": "meter-water-1205",
+      "branch_demo_id": "1205",
+      "kind_demo_id": "meter",
+      "resource_demo_id": "water",
+      "serial": "ВД-119019",
+      "unit": "м³",
+      "tariff_band": "Основной",
+      "valid_from": "2026-09-30",
+      "valid_to": null,
+      "next_service_date": "2027-09-01",
+      "previous_meter_id": null,
+      "replacement_meter_id": null
+    },
+    {
+      "demo_id": "meter-heat-1205",
+      "branch_demo_id": "1205",
+      "kind_demo_id": "meter",
+      "resource_demo_id": "heat",
+      "serial": "ТЕП-119019",
+      "unit": "Гкал",
+      "tariff_band": "Основной",
+      "valid_from": "2026-09-30",
+      "valid_to": null,
+      "next_service_date": "2027-09-01",
+      "previous_meter_id": null,
+      "replacement_meter_id": null
+    },
+    {
+      "demo_id": "meter-water-1206",
+      "branch_demo_id": "1206",
+      "kind_demo_id": "meter",
+      "resource_demo_id": "water",
+      "serial": "ВД-125009",
+      "unit": "м³",
+      "tariff_band": "Основной",
+      "valid_from": "2026-09-30",
+      "valid_to": null,
+      "next_service_date": "2027-09-01",
+      "previous_meter_id": null,
+      "replacement_meter_id": null
+    },
+    {
+      "demo_id": "meter-heat-1206",
+      "branch_demo_id": "1206",
+      "kind_demo_id": "meter",
+      "resource_demo_id": "heat",
+      "serial": "ТЕП-125009",
+      "unit": "Гкал",
+      "tariff_band": "Основной",
+      "valid_from": "2026-09-30",
+      "valid_to": null,
+      "next_service_date": "2027-09-01",
+      "previous_meter_id": null,
+      "replacement_meter_id": null
+    },
+    {
+      "demo_id": "meter-water-2201",
+      "branch_demo_id": "2201",
+      "kind_demo_id": "meter",
+      "resource_demo_id": "water",
+      "serial": "ВД-190000",
+      "unit": "м³",
+      "tariff_band": "Основной",
+      "valid_from": "2026-09-30",
+      "valid_to": null,
+      "next_service_date": "2027-09-01",
+      "previous_meter_id": null,
+      "replacement_meter_id": null
+    },
+    {
+      "demo_id": "meter-heat-2201",
+      "branch_demo_id": "2201",
+      "kind_demo_id": "meter",
+      "resource_demo_id": "heat",
+      "serial": "ТЕП-190000",
+      "unit": "Гкал",
+      "tariff_band": "Основной",
+      "valid_from": "2026-09-30",
+      "valid_to": null,
+      "next_service_date": "2027-09-01",
+      "previous_meter_id": null,
+      "replacement_meter_id": null
+    }
+  ],
+  "readings": [
+    {
+      "demo_id": "baseline-meter-water-1201",
+      "meter_demo_id": "meter-water-1201",
+      "branch_demo_id": "1201",
+      "reading_date": "2026-09-30",
+      "value": "100",
+      "source": "commission",
+      "is_baseline": true,
+      "is_final": false,
+      "author_binding": {
+        "strategy": "existing_demo_employee_of_branch",
+        "branch_demo_id": "1201"
+      },
+      "expected_derived": {
+        "consumption": "0",
+        "cost_rub": "0.00",
+        "unit": "м³"
+      }
+    },
+    {
+      "demo_id": "oct-meter-water-1201",
+      "meter_demo_id": "meter-water-1201",
+      "branch_demo_id": "1201",
+      "reading_date": "2026-10-31",
+      "value": "110",
+      "source": "demo",
+      "is_baseline": false,
+      "is_final": false,
+      "author_binding": {
+        "strategy": "existing_demo_employee_of_branch",
+        "branch_demo_id": "1201"
+      },
+      "expected_derived": {
+        "consumption": "10",
+        "cost_rub": "425.00",
+        "unit": "м³"
+      }
+    },
+    {
+      "demo_id": "nov-meter-water-1201",
+      "meter_demo_id": "meter-water-1201",
+      "branch_demo_id": "1201",
+      "reading_date": "2026-11-25",
+      "value": "118",
+      "source": "demo",
+      "is_baseline": false,
+      "is_final": false,
+      "author_binding": {
+        "strategy": "existing_demo_employee_of_branch",
+        "branch_demo_id": "1201"
+      },
+      "expected_derived": {
+        "consumption": "8",
+        "cost_rub": "340.00",
+        "unit": "м³"
+      }
+    },
+    {
+      "demo_id": "baseline-meter-heat-1201",
+      "meter_demo_id": "meter-heat-1201",
+      "branch_demo_id": "1201",
+      "reading_date": "2026-09-30",
+      "value": "20",
+      "source": "commission",
+      "is_baseline": true,
+      "is_final": false,
+      "author_binding": {
+        "strategy": "existing_demo_employee_of_branch",
+        "branch_demo_id": "1201"
+      },
+      "expected_derived": {
+        "consumption": "0",
+        "cost_rub": "0.00",
+        "unit": "Гкал"
+      }
+    },
+    {
+      "demo_id": "oct-meter-heat-1201",
+      "meter_demo_id": "meter-heat-1201",
+      "branch_demo_id": "1201",
+      "reading_date": "2026-10-31",
+      "value": "22",
+      "source": "demo",
+      "is_baseline": false,
+      "is_final": false,
+      "author_binding": {
+        "strategy": "existing_demo_employee_of_branch",
+        "branch_demo_id": "1201"
+      },
+      "expected_derived": {
+        "consumption": "2",
+        "cost_rub": "4360.00",
+        "unit": "Гкал"
+      }
+    },
+    {
+      "demo_id": "nov-meter-heat-1201",
+      "meter_demo_id": "meter-heat-1201",
+      "branch_demo_id": "1201",
+      "reading_date": "2026-11-25",
+      "value": "25",
+      "source": "demo",
+      "is_baseline": false,
+      "is_final": false,
+      "author_binding": {
+        "strategy": "existing_demo_employee_of_branch",
+        "branch_demo_id": "1201"
+      },
+      "expected_derived": {
+        "consumption": "3",
+        "cost_rub": "6540.00",
+        "unit": "Гкал"
+      }
+    },
+    {
+      "demo_id": "baseline-meter-water-1202",
+      "meter_demo_id": "meter-water-1202",
+      "branch_demo_id": "1202",
+      "reading_date": "2026-09-30",
+      "value": "100",
+      "source": "commission",
+      "is_baseline": true,
+      "is_final": false,
+      "author_binding": {
+        "strategy": "existing_demo_employee_of_branch",
+        "branch_demo_id": "1202"
+      },
+      "expected_derived": {
+        "consumption": "0",
+        "cost_rub": "0.00",
+        "unit": "м³"
+      }
+    },
+    {
+      "demo_id": "oct-meter-water-1202",
+      "meter_demo_id": "meter-water-1202",
+      "branch_demo_id": "1202",
+      "reading_date": "2026-10-31",
+      "value": "110",
+      "source": "demo",
+      "is_baseline": false,
+      "is_final": false,
+      "author_binding": {
+        "strategy": "existing_demo_employee_of_branch",
+        "branch_demo_id": "1202"
+      },
+      "expected_derived": {
+        "consumption": "10",
+        "cost_rub": "425.00",
+        "unit": "м³"
+      }
+    },
+    {
+      "demo_id": "nov-meter-water-1202",
+      "meter_demo_id": "meter-water-1202",
+      "branch_demo_id": "1202",
+      "reading_date": "2026-11-25",
+      "value": "118",
+      "source": "demo",
+      "is_baseline": false,
+      "is_final": false,
+      "author_binding": {
+        "strategy": "existing_demo_employee_of_branch",
+        "branch_demo_id": "1202"
+      },
+      "expected_derived": {
+        "consumption": "8",
+        "cost_rub": "340.00",
+        "unit": "м³"
+      }
+    },
+    {
+      "demo_id": "baseline-meter-heat-1202",
+      "meter_demo_id": "meter-heat-1202",
+      "branch_demo_id": "1202",
+      "reading_date": "2026-09-30",
+      "value": "20",
+      "source": "commission",
+      "is_baseline": true,
+      "is_final": false,
+      "author_binding": {
+        "strategy": "existing_demo_employee_of_branch",
+        "branch_demo_id": "1202"
+      },
+      "expected_derived": {
+        "consumption": "0",
+        "cost_rub": "0.00",
+        "unit": "Гкал"
+      }
+    },
+    {
+      "demo_id": "oct-meter-heat-1202",
+      "meter_demo_id": "meter-heat-1202",
+      "branch_demo_id": "1202",
+      "reading_date": "2026-10-31",
+      "value": "22",
+      "source": "demo",
+      "is_baseline": false,
+      "is_final": false,
+      "author_binding": {
+        "strategy": "existing_demo_employee_of_branch",
+        "branch_demo_id": "1202"
+      },
+      "expected_derived": {
+        "consumption": "2",
+        "cost_rub": "4360.00",
+        "unit": "Гкал"
+      }
+    },
+    {
+      "demo_id": "nov-meter-heat-1202",
+      "meter_demo_id": "meter-heat-1202",
+      "branch_demo_id": "1202",
+      "reading_date": "2026-11-25",
+      "value": "25",
+      "source": "demo",
+      "is_baseline": false,
+      "is_final": false,
+      "author_binding": {
+        "strategy": "existing_demo_employee_of_branch",
+        "branch_demo_id": "1202"
+      },
+      "expected_derived": {
+        "consumption": "3",
+        "cost_rub": "6540.00",
+        "unit": "Гкал"
+      }
+    },
+    {
+      "demo_id": "baseline-meter-water-1203",
+      "meter_demo_id": "meter-water-1203",
+      "branch_demo_id": "1203",
+      "reading_date": "2026-09-30",
+      "value": "100",
+      "source": "commission",
+      "is_baseline": true,
+      "is_final": false,
+      "author_binding": {
+        "strategy": "existing_demo_employee_of_branch",
+        "branch_demo_id": "1203"
+      },
+      "expected_derived": {
+        "consumption": "0",
+        "cost_rub": "0.00",
+        "unit": "м³"
+      }
+    },
+    {
+      "demo_id": "oct-meter-water-1203",
+      "meter_demo_id": "meter-water-1203",
+      "branch_demo_id": "1203",
+      "reading_date": "2026-10-31",
+      "value": "110",
+      "source": "demo",
+      "is_baseline": false,
+      "is_final": false,
+      "author_binding": {
+        "strategy": "existing_demo_employee_of_branch",
+        "branch_demo_id": "1203"
+      },
+      "expected_derived": {
+        "consumption": "10",
+        "cost_rub": "425.00",
+        "unit": "м³"
+      }
+    },
+    {
+      "demo_id": "nov-meter-water-1203",
+      "meter_demo_id": "meter-water-1203",
+      "branch_demo_id": "1203",
+      "reading_date": "2026-11-25",
+      "value": "118",
+      "source": "demo",
+      "is_baseline": false,
+      "is_final": false,
+      "author_binding": {
+        "strategy": "existing_demo_employee_of_branch",
+        "branch_demo_id": "1203"
+      },
+      "expected_derived": {
+        "consumption": "8",
+        "cost_rub": "340.00",
+        "unit": "м³"
+      }
+    },
+    {
+      "demo_id": "baseline-meter-heat-1203",
+      "meter_demo_id": "meter-heat-1203",
+      "branch_demo_id": "1203",
+      "reading_date": "2026-09-30",
+      "value": "20",
+      "source": "commission",
+      "is_baseline": true,
+      "is_final": false,
+      "author_binding": {
+        "strategy": "existing_demo_employee_of_branch",
+        "branch_demo_id": "1203"
+      },
+      "expected_derived": {
+        "consumption": "0",
+        "cost_rub": "0.00",
+        "unit": "Гкал"
+      }
+    },
+    {
+      "demo_id": "oct-meter-heat-1203",
+      "meter_demo_id": "meter-heat-1203",
+      "branch_demo_id": "1203",
+      "reading_date": "2026-10-31",
+      "value": "22",
+      "source": "demo",
+      "is_baseline": false,
+      "is_final": false,
+      "author_binding": {
+        "strategy": "existing_demo_employee_of_branch",
+        "branch_demo_id": "1203"
+      },
+      "expected_derived": {
+        "consumption": "2",
+        "cost_rub": "4360.00",
+        "unit": "Гкал"
+      }
+    },
+    {
+      "demo_id": "nov-meter-heat-1203",
+      "meter_demo_id": "meter-heat-1203",
+      "branch_demo_id": "1203",
+      "reading_date": "2026-11-25",
+      "value": "25",
+      "source": "demo",
+      "is_baseline": false,
+      "is_final": false,
+      "author_binding": {
+        "strategy": "existing_demo_employee_of_branch",
+        "branch_demo_id": "1203"
+      },
+      "expected_derived": {
+        "consumption": "3",
+        "cost_rub": "6540.00",
+        "unit": "Гкал"
+      }
+    },
+    {
+      "demo_id": "baseline-meter-water-1204",
+      "meter_demo_id": "meter-water-1204",
+      "branch_demo_id": "1204",
+      "reading_date": "2026-09-30",
+      "value": "100",
+      "source": "commission",
+      "is_baseline": true,
+      "is_final": false,
+      "author_binding": {
+        "strategy": "existing_demo_employee_of_branch",
+        "branch_demo_id": "1204"
+      },
+      "expected_derived": {
+        "consumption": "0",
+        "cost_rub": "0.00",
+        "unit": "м³"
+      }
+    },
+    {
+      "demo_id": "oct-meter-water-1204",
+      "meter_demo_id": "meter-water-1204",
+      "branch_demo_id": "1204",
+      "reading_date": "2026-10-31",
+      "value": "110",
+      "source": "demo",
+      "is_baseline": false,
+      "is_final": false,
+      "author_binding": {
+        "strategy": "existing_demo_employee_of_branch",
+        "branch_demo_id": "1204"
+      },
+      "expected_derived": {
+        "consumption": "10",
+        "cost_rub": "425.00",
+        "unit": "м³"
+      }
+    },
+    {
+      "demo_id": "nov-meter-water-1204",
+      "meter_demo_id": "meter-water-1204",
+      "branch_demo_id": "1204",
+      "reading_date": "2026-11-25",
+      "value": "118",
+      "source": "demo",
+      "is_baseline": false,
+      "is_final": false,
+      "author_binding": {
+        "strategy": "existing_demo_employee_of_branch",
+        "branch_demo_id": "1204"
+      },
+      "expected_derived": {
+        "consumption": "8",
+        "cost_rub": "340.00",
+        "unit": "м³"
+      }
+    },
+    {
+      "demo_id": "baseline-meter-heat-1204",
+      "meter_demo_id": "meter-heat-1204",
+      "branch_demo_id": "1204",
+      "reading_date": "2026-09-30",
+      "value": "20",
+      "source": "commission",
+      "is_baseline": true,
+      "is_final": false,
+      "author_binding": {
+        "strategy": "existing_demo_employee_of_branch",
+        "branch_demo_id": "1204"
+      },
+      "expected_derived": {
+        "consumption": "0",
+        "cost_rub": "0.00",
+        "unit": "Гкал"
+      }
+    },
+    {
+      "demo_id": "oct-meter-heat-1204",
+      "meter_demo_id": "meter-heat-1204",
+      "branch_demo_id": "1204",
+      "reading_date": "2026-10-31",
+      "value": "22",
+      "source": "demo",
+      "is_baseline": false,
+      "is_final": false,
+      "author_binding": {
+        "strategy": "existing_demo_employee_of_branch",
+        "branch_demo_id": "1204"
+      },
+      "expected_derived": {
+        "consumption": "2",
+        "cost_rub": "4360.00",
+        "unit": "Гкал"
+      }
+    },
+    {
+      "demo_id": "nov-meter-heat-1204",
+      "meter_demo_id": "meter-heat-1204",
+      "branch_demo_id": "1204",
+      "reading_date": "2026-11-25",
+      "value": "25",
+      "source": "demo",
+      "is_baseline": false,
+      "is_final": false,
+      "author_binding": {
+        "strategy": "existing_demo_employee_of_branch",
+        "branch_demo_id": "1204"
+      },
+      "expected_derived": {
+        "consumption": "3",
+        "cost_rub": "6540.00",
+        "unit": "Гкал"
+      }
+    },
+    {
+      "demo_id": "baseline-meter-water-1205",
+      "meter_demo_id": "meter-water-1205",
+      "branch_demo_id": "1205",
+      "reading_date": "2026-09-30",
+      "value": "100",
+      "source": "commission",
+      "is_baseline": true,
+      "is_final": false,
+      "author_binding": {
+        "strategy": "existing_demo_employee_of_branch",
+        "branch_demo_id": "1205"
+      },
+      "expected_derived": {
+        "consumption": "0",
+        "cost_rub": "0.00",
+        "unit": "м³"
+      }
+    },
+    {
+      "demo_id": "oct-meter-water-1205",
+      "meter_demo_id": "meter-water-1205",
+      "branch_demo_id": "1205",
+      "reading_date": "2026-10-31",
+      "value": "110",
+      "source": "demo",
+      "is_baseline": false,
+      "is_final": false,
+      "author_binding": {
+        "strategy": "existing_demo_employee_of_branch",
+        "branch_demo_id": "1205"
+      },
+      "expected_derived": {
+        "consumption": "10",
+        "cost_rub": "425.00",
+        "unit": "м³"
+      }
+    },
+    {
+      "demo_id": "nov-meter-water-1205",
+      "meter_demo_id": "meter-water-1205",
+      "branch_demo_id": "1205",
+      "reading_date": "2026-11-25",
+      "value": "118",
+      "source": "demo",
+      "is_baseline": false,
+      "is_final": false,
+      "author_binding": {
+        "strategy": "existing_demo_employee_of_branch",
+        "branch_demo_id": "1205"
+      },
+      "expected_derived": {
+        "consumption": "8",
+        "cost_rub": "340.00",
+        "unit": "м³"
+      }
+    },
+    {
+      "demo_id": "baseline-meter-heat-1205",
+      "meter_demo_id": "meter-heat-1205",
+      "branch_demo_id": "1205",
+      "reading_date": "2026-09-30",
+      "value": "20",
+      "source": "commission",
+      "is_baseline": true,
+      "is_final": false,
+      "author_binding": {
+        "strategy": "existing_demo_employee_of_branch",
+        "branch_demo_id": "1205"
+      },
+      "expected_derived": {
+        "consumption": "0",
+        "cost_rub": "0.00",
+        "unit": "Гкал"
+      }
+    },
+    {
+      "demo_id": "oct-meter-heat-1205",
+      "meter_demo_id": "meter-heat-1205",
+      "branch_demo_id": "1205",
+      "reading_date": "2026-10-31",
+      "value": "22",
+      "source": "demo",
+      "is_baseline": false,
+      "is_final": false,
+      "author_binding": {
+        "strategy": "existing_demo_employee_of_branch",
+        "branch_demo_id": "1205"
+      },
+      "expected_derived": {
+        "consumption": "2",
+        "cost_rub": "4360.00",
+        "unit": "Гкал"
+      }
+    },
+    {
+      "demo_id": "nov-meter-heat-1205",
+      "meter_demo_id": "meter-heat-1205",
+      "branch_demo_id": "1205",
+      "reading_date": "2026-11-25",
+      "value": "25",
+      "source": "demo",
+      "is_baseline": false,
+      "is_final": false,
+      "author_binding": {
+        "strategy": "existing_demo_employee_of_branch",
+        "branch_demo_id": "1205"
+      },
+      "expected_derived": {
+        "consumption": "3",
+        "cost_rub": "6540.00",
+        "unit": "Гкал"
+      }
+    },
+    {
+      "demo_id": "baseline-meter-water-1206",
+      "meter_demo_id": "meter-water-1206",
+      "branch_demo_id": "1206",
+      "reading_date": "2026-09-30",
+      "value": "100",
+      "source": "commission",
+      "is_baseline": true,
+      "is_final": false,
+      "author_binding": {
+        "strategy": "existing_demo_employee_of_branch",
+        "branch_demo_id": "1206"
+      },
+      "expected_derived": {
+        "consumption": "0",
+        "cost_rub": "0.00",
+        "unit": "м³"
+      }
+    },
+    {
+      "demo_id": "oct-meter-water-1206",
+      "meter_demo_id": "meter-water-1206",
+      "branch_demo_id": "1206",
+      "reading_date": "2026-10-31",
+      "value": "110",
+      "source": "demo",
+      "is_baseline": false,
+      "is_final": false,
+      "author_binding": {
+        "strategy": "existing_demo_employee_of_branch",
+        "branch_demo_id": "1206"
+      },
+      "expected_derived": {
+        "consumption": "10",
+        "cost_rub": "425.00",
+        "unit": "м³"
+      }
+    },
+    {
+      "demo_id": "nov-meter-water-1206",
+      "meter_demo_id": "meter-water-1206",
+      "branch_demo_id": "1206",
+      "reading_date": "2026-11-25",
+      "value": "118",
+      "source": "demo",
+      "is_baseline": false,
+      "is_final": false,
+      "author_binding": {
+        "strategy": "existing_demo_employee_of_branch",
+        "branch_demo_id": "1206"
+      },
+      "expected_derived": {
+        "consumption": "8",
+        "cost_rub": "340.00",
+        "unit": "м³"
+      }
+    },
+    {
+      "demo_id": "baseline-meter-heat-1206",
+      "meter_demo_id": "meter-heat-1206",
+      "branch_demo_id": "1206",
+      "reading_date": "2026-09-30",
+      "value": "20",
+      "source": "commission",
+      "is_baseline": true,
+      "is_final": false,
+      "author_binding": {
+        "strategy": "existing_demo_employee_of_branch",
+        "branch_demo_id": "1206"
+      },
+      "expected_derived": {
+        "consumption": "0",
+        "cost_rub": "0.00",
+        "unit": "Гкал"
+      }
+    },
+    {
+      "demo_id": "oct-meter-heat-1206",
+      "meter_demo_id": "meter-heat-1206",
+      "branch_demo_id": "1206",
+      "reading_date": "2026-10-31",
+      "value": "22",
+      "source": "demo",
+      "is_baseline": false,
+      "is_final": false,
+      "author_binding": {
+        "strategy": "existing_demo_employee_of_branch",
+        "branch_demo_id": "1206"
+      },
+      "expected_derived": {
+        "consumption": "2",
+        "cost_rub": "4360.00",
+        "unit": "Гкал"
+      }
+    },
+    {
+      "demo_id": "nov-meter-heat-1206",
+      "meter_demo_id": "meter-heat-1206",
+      "branch_demo_id": "1206",
+      "reading_date": "2026-11-25",
+      "value": "25",
+      "source": "demo",
+      "is_baseline": false,
+      "is_final": false,
+      "author_binding": {
+        "strategy": "existing_demo_employee_of_branch",
+        "branch_demo_id": "1206"
+      },
+      "expected_derived": {
+        "consumption": "3",
+        "cost_rub": "6540.00",
+        "unit": "Гкал"
+      }
+    },
+    {
+      "demo_id": "baseline-meter-water-2201",
+      "meter_demo_id": "meter-water-2201",
+      "branch_demo_id": "2201",
+      "reading_date": "2026-09-30",
+      "value": "100",
+      "source": "commission",
+      "is_baseline": true,
+      "is_final": false,
+      "author_binding": {
+        "strategy": "existing_demo_employee_of_branch",
+        "branch_demo_id": "2201"
+      },
+      "expected_derived": {
+        "consumption": "0",
+        "cost_rub": "0.00",
+        "unit": "м³"
+      }
+    },
+    {
+      "demo_id": "oct-meter-water-2201",
+      "meter_demo_id": "meter-water-2201",
+      "branch_demo_id": "2201",
+      "reading_date": "2026-10-31",
+      "value": "110",
+      "source": "demo",
+      "is_baseline": false,
+      "is_final": false,
+      "author_binding": {
+        "strategy": "existing_demo_employee_of_branch",
+        "branch_demo_id": "2201"
+      },
+      "expected_derived": {
+        "consumption": "10",
+        "cost_rub": "425.00",
+        "unit": "м³"
+      }
+    },
+    {
+      "demo_id": "nov-meter-water-2201",
+      "meter_demo_id": "meter-water-2201",
+      "branch_demo_id": "2201",
+      "reading_date": "2026-11-25",
+      "value": "118",
+      "source": "demo",
+      "is_baseline": false,
+      "is_final": false,
+      "author_binding": {
+        "strategy": "existing_demo_employee_of_branch",
+        "branch_demo_id": "2201"
+      },
+      "expected_derived": {
+        "consumption": "8",
+        "cost_rub": "340.00",
+        "unit": "м³"
+      }
+    },
+    {
+      "demo_id": "baseline-meter-heat-2201",
+      "meter_demo_id": "meter-heat-2201",
+      "branch_demo_id": "2201",
+      "reading_date": "2026-09-30",
+      "value": "20",
+      "source": "commission",
+      "is_baseline": true,
+      "is_final": false,
+      "author_binding": {
+        "strategy": "existing_demo_employee_of_branch",
+        "branch_demo_id": "2201"
+      },
+      "expected_derived": {
+        "consumption": "0",
+        "cost_rub": "0.00",
+        "unit": "Гкал"
+      }
+    },
+    {
+      "demo_id": "oct-meter-heat-2201",
+      "meter_demo_id": "meter-heat-2201",
+      "branch_demo_id": "2201",
+      "reading_date": "2026-10-31",
+      "value": "22",
+      "source": "demo",
+      "is_baseline": false,
+      "is_final": false,
+      "author_binding": {
+        "strategy": "existing_demo_employee_of_branch",
+        "branch_demo_id": "2201"
+      },
+      "expected_derived": {
+        "consumption": "2",
+        "cost_rub": "4360.00",
+        "unit": "Гкал"
+      }
+    },
+    {
+      "demo_id": "nov-meter-heat-2201",
+      "meter_demo_id": "meter-heat-2201",
+      "branch_demo_id": "2201",
+      "reading_date": "2026-11-25",
+      "value": "25",
+      "source": "demo",
+      "is_baseline": false,
+      "is_final": false,
+      "author_binding": {
+        "strategy": "existing_demo_employee_of_branch",
+        "branch_demo_id": "2201"
+      },
+      "expected_derived": {
+        "consumption": "3",
+        "cost_rub": "6540.00",
+        "unit": "Гкал"
+      }
+    }
+  ]
+}

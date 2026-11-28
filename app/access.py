@@ -247,8 +247,19 @@ def _session_payload(
     caps = ["session.read"]
     menu_keys = menu_by_role[active["role"]]
     if active["role"] in {"E", "M", "Z", "R"}:
-        caps.append("GET /branches")
-        menu_keys = [*menu_keys, "branches"]
+        # Business screens of the G2 demo build: registry, meters and the reading
+        # journal. Every capability names an existing route only.
+        caps.extend(["GET /branches", "GET /equipment", "GET /readings"])
+        menu_keys = [*menu_keys, "branches", "meters", "resources"]
+    if active["role"] == "Z":
+        caps.append("POST /equipment")
+    if active["role"] == "E":
+        caps.append("POST /readings")
+    if active["role"] == "A":
+        # The administrator keeps the technical catalogue screen and never receives
+        # the business journal or equipment commands.
+        caps.append("GET /directories")
+        menu_keys = [*menu_keys, "dirs"]
     business_date = session_business_date(demo)
     return {
         "actor": {"id": user["id"], "full_name": user["full_name"]},

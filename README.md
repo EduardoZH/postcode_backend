@@ -410,6 +410,29 @@ stays outside that actor's scope. Missing tariff leaves `cost_rub` empty. Readin
 photo links use the B08 private volume, and typed reading fields use the B07
 definitions with author and open-period checks.
 
+The G2 demo water/heat fixture fills the two demo offices `1201` and `1202` with
+electricity, water and heat channels, their October/November history and the control
+tariffs. It is an explicit, idempotent command for the demo database and never touches
+the primary database or closed periods. Run it once after `seed_demo` in a demo stand:
+
+```sh
+DEMO_MODE=true docker compose --env-file .env run --rm migrate \
+  /app/.venv/bin/python -m scripts.seed_demo_water_heat
+```
+
+The same command works with the local migration DSNs and `DEMO_MODE=true`. Water and
+heat readings stop on 2026-11-25 (`10 m3 / 425.00` and `2 Gcal / 4360.00` for October),
+so November stays incomplete; the electricity channel of 1202 deliberately has no
+October closing reading. Repeat runs reuse existing catalogue, meter, reading and
+tariff rows and preserve manually entered readings.
+
+For an already installed water or heat channel, the fixture preserves the
+commissioning date, opening reading and tariff band. Missing readings use the demo
+offsets from that channel's opening value. The command rolls back if the dates,
+unit or adjacent readings are incompatible. Closed demo offices retain their status
+and can receive missing historical readings in open periods. A missing reading
+that would affect a closed period causes the entire run to roll back.
+
 The R3 preflight regressions also need `POSTGRES_ADMIN_URL` (the disposable server's
 `postgres` database), `APP_ROLE`, `APP_PASSWORD`, and `MIGRATOR_ROLE`. These must match
 the runtime and migration DSNs above. Run `uv run --locked pytest -q tests/integration`

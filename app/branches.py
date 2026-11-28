@@ -44,6 +44,7 @@ _PUBLIC_REPLAY_INTEGER_FIELDS = frozenset(
     {("contact", "token_count"), ("opening_hours", "token_count")}
 )
 PATCH_BRANCH = "PATCH /branches/{id}"
+CREATE_READING = "POST /readings"
 CLOSE_BRANCH = "POST /branches/{id}/close"
 MERGE_BRANCH = "POST /branches/{id}/merge"
 
@@ -187,6 +188,10 @@ def _branch_actions(row: Any, role: str | None = None) -> list[str]:
             actions.extend([CLOSE_BRANCH, MERGE_BRANCH, PATCH_BRANCH])
         elif role == "M":
             actions.append(PATCH_BRANCH)
+        elif role == "E":
+            # Manual input is available only for an active branch in the employee's
+            # own scope; closed and merged branches expose no action.
+            actions.append(CREATE_READING)
     return actions
 
 

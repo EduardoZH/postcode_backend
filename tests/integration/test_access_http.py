@@ -342,8 +342,19 @@ def test_expired_delegation_is_denied_then_session_recovers_to_own_context(acces
         )
         assert selected.status_code == 200
         assert selected.json()["active_context"]["delegation_id"] == substitution_id
-        assert selected.json()["menu_keys"] == ["my_day", "organization", "branches"]
-        assert selected.json()["capabilities"] == ["session.read", "GET /branches"]
+        assert selected.json()["menu_keys"] == [
+            "my_day",
+            "organization",
+            "branches",
+            "meters",
+            "resources",
+        ]
+        assert selected.json()["capabilities"] == [
+            "session.read",
+            "GET /branches",
+            "GET /equipment",
+            "GET /readings",
+        ]
         with admin_engine.begin() as connection:
             connection.execute(
                 text("UPDATE substitutions SET status='revoked',revoked_at=now() WHERE id=:id"),
@@ -397,3 +408,49 @@ def test_expired_delegation_is_denied_then_session_recovers_to_own_context(acces
                 {"id": scope_id},
             )
         admin_engine.dispose()
+
+
+def test_g2r1_e_session_resources_menu_and_readings_capability(access_client, monkeypatch) -> None:
+    monkeypatch.setenv("DEMO_MODE", "false")
+    client, email, password, _ = access_client
+    login = client.post("/api/v1/session", json={"login": email, "password": password})
+    assert login.status_code == 200, login.text
+    session = login.json()
+    assert session["active_context"]["role"] == "E"
+    assert session["menu_keys"] == [
+        "my_day",
+        "branch",
+        "branches",
+        "meters",
+        "resources",
+    ]
+    assert session["capabilities"] == [
+        "session.read",
+        "GET /branches",
+        "GET /equipment",
+        "GET /readings",
+        "POST /readings",
+    ]
+    assert client.get("/api/v1/session").json() == session
+
+    switched = client.put(
+        "/api/v1/session/context",
+        json={"context_id": session["active_context"]["id"]},
+        headers={"X-CSRF-Token": session["csrf_token"]},
+    )
+    assert switched.status_code == 200, switched.text
+    assert switched.json()["active_context"]["role"] == "E"
+    assert switched.json()["menu_keys"] == [
+        "my_day",
+        "branch",
+        "branches",
+        "meters",
+        "resources",
+    ]
+    assert switched.json()["capabilities"] == [
+        "session.read",
+        "GET /branches",
+        "GET /equipment",
+        "GET /readings",
+        "POST /readings",
+    ]
