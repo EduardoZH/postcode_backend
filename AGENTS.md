@@ -14,15 +14,15 @@ The default Codex session acts as the technical lead.
 - Reviewer: independent code review and integration.
 - Junior: routine implementation and code exploration.
 - Tester: independent test generation and verification.
-- Antigravity workers: primary external implementation workers, launched manually by the user.
+- Developer: DeepSeek V4.1 Flash, the default external implementation worker, launched manually by the user.
 
 ## External workers
 
-Antigravity models:
+External model assignments:
 
-- Claude Sonnet 4.6: primary implementation.
-- GPT-OSS 120B: simple tasks and documentation.
-- Gemini Hydrogen: unavailable until explicitly enabled by the user.
+- DeepSeek V4.1 Flash handles primary implementation for new tasks.
+- GPT-OSS 120B can handle simple tasks and documentation.
+- Gemini Hydrogen requires explicit user approval before use.
 
 Never invoke agy directly or indirectly.
 
@@ -39,7 +39,7 @@ External delegation is performed exclusively through Markdown task files and man
 3. Define allowed changes and acceptance criteria.
 4. Prepare docs/HANDOFF.md.
 5. Recommend an external model.
-6. Display a short prompt for the user to paste into Antigravity.
+6. Display a short prompt for the user to paste into the selected model's interface.
 7. Stop and wait for the user to return.
 8. After the user reports completion, inspect actual Git changes.
 9. Read the worker report.
@@ -59,7 +59,7 @@ Use inexpensive native Codex subagents for exploration, routine tests, documenta
 - If additional work is required, wait for existing subagents to finish and close their threads before spawning new ones.
 
 
-Use external workers for substantial implementation.
+Route substantial implementation to DeepSeek V4.1 Flash by default through the manual handoff workflow.
 
 Escalate architecture, authentication, authorization, critical database changes and difficult problems to the architect.
 

@@ -6,7 +6,7 @@ What needs to be implemented and why.
 
 ## Recommended worker
 
-GPT-OSS / Codex junior / Codex tester
+DeepSeek V4.1 Flash is the default developer for implementation. Specify the worker for this task using the [project routing rules](../../AGENTS.md#model-routing).
 
 ## Required context
 

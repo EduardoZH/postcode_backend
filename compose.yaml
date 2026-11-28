@@ -30,6 +30,9 @@ services:
       TRUSTED_PROXY_CIDRS: ${TRUSTED_PROXY_CIDRS:-172.16.0.0/12}
       DEMO_MODE: ${DEMO_MODE:-false}
       DEMO_DATABASE_URL: ${DEMO_DATABASE_URL:-postgresql+psycopg://${APP_ROLE:-postcode_app}:${APP_PASSWORD:-local-app-password}@db:5432/${DEMO_POSTGRES_DB:-postcode_demo}}
+      FILE_STORAGE_DIR: ${FILE_STORAGE_DIR:-/var/lib/postcode/files}
+    volumes:
+      - files_data:${FILE_STORAGE_DIR:-/var/lib/postcode/files}
     networks:
       - frontend_backend
       - backend_db
@@ -118,3 +121,4 @@ networks:
 
 volumes:
   postgres_data:
+  files_data:

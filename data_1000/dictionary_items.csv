@@ -1,0 +1,21 @@
+dictionary,code,name,attrs
+wall_materials,brick,Кирпич,
+wall_materials,panel,Панель,
+wall_materials,wood,Дерево,
+wall_materials,aerated_concrete,Газобетон,
+windows,wood,Деревянные,
+windows,pvc,ПВХ,
+windows,pvc_energy,ПВХ энергосберегающие,
+heating_types,central,Центральное,
+heating_types,boiler_gas,Газовая котельная,
+lighting_types,fluorescent,Люминесцентное,
+lighting_types,led,LED,
+resources,heat,Тепловая энергия,"{""unit"": ""Gcal""}"
+resources,gas,Газ,"{""unit"": ""m3""}"
+resources,electricity,Электроэнергия,"{""unit"": ""kWh""}"
+resources,water,Вода,"{""unit"": ""m3""}"
+work_types,windows,Замена окон,
+work_types,weather_control,Установка погодозависимой автоматики,
+work_types,led,Переход на LED-освещение,
+building_types,service,"Сервисное обслуживание (1550/пр, строка 5)",
+building_types,office,"Административное (1550/пр, строка 6)",

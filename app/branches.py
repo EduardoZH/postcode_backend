@@ -168,7 +168,11 @@ def _branch_summary(row: Any, role: str | None = None) -> dict:
         "organization": (
             _ref(row["organization_id"], row["org_label"]) if row["organization_id"] else empty_ref
         ),
-        "type": _ref(row["type_id"], row["type_id"]) if row["type_id"] else empty_ref,
+        "type": (
+            _ref(row["type_id"], row["type_label"] or row["type_id"])
+            if row["type_id"]
+            else empty_ref
+        ),
         "energy_class": None,  # D15: null until ML methodology approved
         "status": row["status"],
     }
@@ -207,11 +211,13 @@ _BRANCH_SELECT = """
            o.status, o.version,
            COALESCE(r.name, o.region_code::text) AS region_label,
            org.name AS org_label,
-           sz.name AS zone_label
+           sz.name AS zone_label,
+           dti.name AS type_label
     FROM offices o
     LEFT JOIN organizations org ON org.id = o.organization_id
     LEFT JOIN service_zones sz ON sz.id = o.zone_id
     LEFT JOIN regions r ON r.region_code = o.region_code
+    LEFT JOIN dictionary_items dti ON dti.id = o.type_id AND dti.dictionary = 'type'
 """
 
 
@@ -301,12 +307,18 @@ class PatchBranchInput(BaseModel):
             raise ValueError("Must not be blank")
         return v
 
-    @field_validator(
-        "address", "photo_id", "reading_owner_id", "cleaning_owner_id", "visit_owner_id"
-    )
+    @field_validator("address", "reading_owner_id", "cleaning_owner_id", "visit_owner_id")
     @classmethod
     def nonempty_id_or_address(cls, v: str | None) -> str | None:
         if v is None or not v.strip():
+            raise ValueError("Must not be blank")
+        return v
+
+    @field_validator("photo_id")
+    @classmethod
+    def optional_photo_id(cls, v: str | None) -> str | None:
+        """Explicit null detaches the current photo; a non-empty ID binds a new one."""
+        if v is not None and not v.strip():
             raise ValueError("Must not be blank")
         return v
 
@@ -465,6 +477,21 @@ def post_branches(
             .first()
         )
         if zone is None:
+            raise _err(422, "VALIDATION_ERROR")
+
+        # B07: a new office type must be a current (not archived) catalogue entry.
+        # FOR SHARE serializes this check with POST .../entries/{id}/archive, which
+        # takes FOR UPDATE on the same row: either the archive commits first and no
+        # row is returned here, or the office insertion commits first and the archive
+        # keeps the stored reference.
+        type_row = db.execute(
+            text(
+                "SELECT 1 FROM dictionary_items "
+                "WHERE id = :id AND dictionary = 'type' AND NOT archived FOR SHARE"
+            ),
+            {"id": body.type_id},
+        ).first()
+        if type_row is None:
             raise _err(422, "VALIDATION_ERROR")
 
         # Check code uniqueness
@@ -676,6 +703,12 @@ def patch_branch(
     if "contact" in body.model_fields_set:
         updates["contact"] = json.dumps(body.contact)
     if "photo_id" in body.model_fields_set:
+        from app.files import bind_branch_photo, unlink_branch_photo
+
+        if body.photo_id is None:
+            unlink_branch_photo(db, branch_id=id)
+        else:
+            bind_branch_photo(db, context, branch_id=id, photo_id=body.photo_id)
         updates["photo_id"] = body.photo_id
 
     before.update({field: row[field] for field in updates})

@@ -30,6 +30,19 @@ try:
         connection.execute(
             text(f"GRANT SELECT ON TABLE users, assignments, substitutions TO {quoted_role}")
         )
+        connection.execute(
+            text(
+                "REVOKE UPDATE (full_name, position, work_email, normalized_email, "
+                "notifications_enabled, version, updated_at) ON TABLE users "
+                f"FROM {quoted_role}"
+            )
+        )
+        connection.execute(
+            text(
+                "GRANT UPDATE (full_name, position, work_email, normalized_email, "
+                f"notifications_enabled, version, updated_at) ON TABLE users TO {quoted_role}"
+            )
+        )
         connection.execute(text(f"GRANT SELECT, INSERT, UPDATE ON TABLE sessions TO {quoted_role}"))
         connection.execute(
             text(f"GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE login_attempts TO {quoted_role}")
@@ -66,6 +79,80 @@ try:
         )
         connection.execute(
             text(f"GRANT SELECT, INSERT, UPDATE ON TABLE office_responsibles TO {quoted_role}")
+        )
+        connection.execute(
+            text(
+                "REVOKE ALL PRIVILEGES ON TABLE dictionaries, dictionary_items, "
+                f"custom_field_definitions FROM {quoted_role}"
+            )
+        )
+        connection.execute(text(f"GRANT SELECT ON TABLE dictionaries TO {quoted_role}"))
+        connection.execute(
+            text(
+                "GRANT SELECT, INSERT, UPDATE ON TABLE dictionary_items, "
+                f"custom_field_definitions TO {quoted_role}"
+            )
+        )
+        connection.execute(
+            text(
+                "REVOKE ALL PRIVILEGES ON TABLE equipment, meters, readings, "
+                "reading_periods, tariffs, weather, baselines, energy_indicators, "
+                "mv_results, v_consumption_intervals, v_monthly_consumption "
+                f"FROM {quoted_role}"
+            )
+        )
+        connection.execute(
+            text(f"REVOKE UPDATE (custom, updated_at) ON TABLE equipment FROM {quoted_role}")
+        )
+        connection.execute(
+            text(
+                "REVOKE INSERT (id, office_id, month, created_at, updated_at) "
+                f"ON TABLE reading_periods FROM {quoted_role}"
+            )
+        )
+        connection.execute(
+            text(f"GRANT SELECT, INSERT, UPDATE ON TABLE equipment TO {quoted_role}")
+        )
+        connection.execute(text(f"GRANT SELECT, INSERT ON TABLE meters TO {quoted_role}"))
+        # A channel keeps its serial number in meters (DATABASE.md). Only that column
+        # is writable so resource, unit, initial value and installed date stay fixed.
+        connection.execute(text(f"REVOKE UPDATE (serial) ON TABLE meters FROM {quoted_role}"))
+        connection.execute(text(f"GRANT UPDATE (serial) ON TABLE meters TO {quoted_role}"))
+        connection.execute(text(f"GRANT SELECT, INSERT, UPDATE ON TABLE readings TO {quoted_role}"))
+        connection.execute(
+            text(
+                "GRANT SELECT ON TABLE tariffs, weather, baselines, "
+                f"energy_indicators, mv_results TO {quoted_role}"
+            )
+        )
+        # Lazy period creation may only insert these columns; status and version keep
+        # their database defaults and can never be chosen by the request.
+        connection.execute(text(f"GRANT SELECT ON TABLE reading_periods TO {quoted_role}"))
+        connection.execute(
+            text(
+                "GRANT INSERT (id, office_id, month, created_at, updated_at) "
+                f"ON TABLE reading_periods TO {quoted_role}"
+            )
+        )
+        connection.execute(
+            text(
+                "GRANT SELECT ON TABLE v_consumption_intervals, "
+                f"v_monthly_consumption TO {quoted_role}"
+            )
+        )
+        connection.execute(
+            text(
+                "REVOKE ALL PRIVILEGES ON TABLE visitor_counts, comfort_reports, "
+                f"attachments, attachment_links FROM {quoted_role}"
+            )
+        )
+        connection.execute(
+            text(f"GRANT SELECT, INSERT, UPDATE ON TABLE visitor_counts TO {quoted_role}")
+        )
+        connection.execute(text(f"GRANT SELECT, INSERT ON TABLE comfort_reports TO {quoted_role}"))
+        connection.execute(text(f"GRANT SELECT, INSERT ON TABLE attachments TO {quoted_role}"))
+        connection.execute(
+            text(f"GRANT SELECT, INSERT, UPDATE ON TABLE attachment_links TO {quoted_role}")
         )
 finally:
     engine.dispose()

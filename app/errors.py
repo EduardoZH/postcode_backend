@@ -72,6 +72,14 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException) 
             "PRECONDITION_REQUIRED": "A required conditional header is missing.",
             "VERSION_CONFLICT": "The resource version has changed.",
             "IDEMPOTENCY_CONFLICT": "This idempotency key was used for a different request.",
+            "FILE_TOO_LARGE": "The uploaded file exceeds the allowed size.",
+            "UNSUPPORTED_FILE": "The uploaded file is not a supported image.",
+            "PERIOD_CLOSED": "The period is closed.",
+            "DUPLICATE": "A record with the same unique value already exists.",
+            "BRANCH_INACTIVE": "The branch is not active.",
+            "EQUIPMENT_INACTIVE": "The equipment is not active.",
+            "INVALID_TRANSITION": "The command is not allowed in the current state.",
+            "READING_WARNING": "The reading requires explicit acknowledgement.",
             "BAD_REQUEST": "The request is invalid.",
         }
         return _response(

@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import json
 import logging
+import threading
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -28,17 +29,27 @@ from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.access import router as access_router
+from app.attendance import router as attendance_router
 from app.branches import router as branches_router
+from app.comfort import router as comfort_router
+from app.custom_fields import router as custom_fields_router
 from app.db import database_url, make_engine, make_session_factory
+from app.directories import router as directories_router
+from app.equipment import router as equipment_router
 from app.errors import (
     http_exception_handler,
     json_decode_error_handler,
     unhandled_exception_handler,
     validation_exception_handler,
 )
+from app.files import UploadSizeLimitMiddleware, cleanup_temp_files
+from app.files import router as files_router
 from app.health import router as health_router
 from app.lookups import router as lookups_router
 from app.middleware import RequestIDMiddleware
+from app.periods import router as periods_router
+from app.profile import router as profile_router
+from app.readings import router as readings_router
 from app.state import AppState, get_app_state
 
 logging.basicConfig(
@@ -48,6 +59,20 @@ logging.basicConfig(
 
 logger = logging.getLogger(__name__)
 
+# FastAPI 0.165 materialises included routers lazily on first use. Two applications
+# created in parallel (the concurrency tests do this) can otherwise build the same
+# Pydantic body TypeAdapter concurrently and fail with a missing core schema. Route
+# materialisation is a startup-only operation, so serialise it.
+_APP_BUILD_LOCK = threading.Lock()
+
+
+def _materialize_routes(application: FastAPI) -> None:
+    for route in application.routes:
+        for method_name in ("effective_candidates", "effective_low_priority_routes"):
+            build = getattr(route, method_name, None)
+            if callable(build):
+                build()
+
 
 @asynccontextmanager
 async def lifespan(application: FastAPI) -> AsyncIterator[None]:
@@ -55,6 +80,10 @@ async def lifespan(application: FastAPI) -> AsyncIterator[None]:
     state: AppState = application.state.app_state
 
     logger.info("startup: beginning initialisation")
+    try:
+        cleanup_temp_files()
+    except OSError:
+        logger.warning("startup: abandoned upload cleanup failed")
     url = database_url()
     if url:
         try:
@@ -100,6 +129,7 @@ def create_app() -> FastAPI:
 
     # Middleware — outermost first (request_id before everything)
     application.add_middleware(RequestIDMiddleware)
+    application.add_middleware(UploadSizeLimitMiddleware)
 
     # Exception handlers — most specific first
     application.add_exception_handler(RequestValidationError, validation_exception_handler)  # type: ignore[arg-type]
@@ -107,11 +137,23 @@ def create_app() -> FastAPI:
     application.add_exception_handler(json.JSONDecodeError, json_decode_error_handler)  # type: ignore[arg-type]
     application.add_exception_handler(Exception, unhandled_exception_handler)
 
-    # Routers
-    application.include_router(health_router)
-    application.include_router(access_router)
-    application.include_router(branches_router)
-    application.include_router(lookups_router)
+    # Routers. FastAPI defers included-router materialisation until the first request;
+    # build it under a process lock so concurrent app creation cannot race Pydantic.
+    with _APP_BUILD_LOCK:
+        application.include_router(health_router)
+        application.include_router(access_router)
+        application.include_router(branches_router)
+        application.include_router(equipment_router)
+        application.include_router(readings_router)
+        application.include_router(periods_router)
+        application.include_router(attendance_router)
+        application.include_router(comfort_router)
+        application.include_router(files_router)
+        application.include_router(profile_router)
+        application.include_router(lookups_router)
+        application.include_router(directories_router)
+        application.include_router(custom_fields_router)
+        _materialize_routes(application)
 
     return application
 

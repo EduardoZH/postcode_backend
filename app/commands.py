@@ -179,10 +179,13 @@ def execute_idempotently(
     command: Callable[[], CommandResponse | SecretReplay | SecretResponse],
     now: datetime | None = None,
     replay_public_integer_fields: frozenset[tuple[str, str]] = frozenset(),
+    replay_authorize: Callable[[Session, Mapping[str, Any]], None] | None = None,
 ) -> CommandResponse:
     """Persist a replay-safe response in one caller transaction.
 
     Public integer exceptions for regular responses are (top-level field, nested key) pairs.
+    ``replay_authorize`` rechecks access to the exact stored result before it is replayed;
+    it receives the locked idempotency row (including ``response_body``).
     """
     now = now or datetime.now(UTC)
     # Leave margin for the DB created_at timestamp to be slightly later than app time.
@@ -223,6 +226,8 @@ def execute_idempotently(
     if bytes(row["fingerprint"]) != request_fingerprint:
         raise HTTPException(409, headers={"X-Error-Code": "IDEMPOTENCY_CONFLICT"})
     if row["response_status"] is not None:
+        if replay_authorize is not None:
+            replay_authorize(session, row)
         if row["secret_already_shown"]:
             body = dict(row["response_body"])
             body["code"] = "SECRET_ALREADY_SHOWN"

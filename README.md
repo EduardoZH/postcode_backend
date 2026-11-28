@@ -294,6 +294,122 @@ uv run --locked pytest -q tests/integration/test_branches_postgres.py
 make db-smoke
 ```
 
+Run the B07 directory and custom-field checks with the same databases, grants and demo
+seed. `0005_directories` seeds the six §09 dictionaries, registers existing
+`offices.type_id` values as stable `type` entries and adds `offices.custom`. The runtime
+role needs the grants from `python -m docker.prepare_db_access` for `dictionaries`,
+`dictionary_items` and `custom_field_definitions`; the B07 suite creates and removes its
+own regional catalogue entries and field definitions, while the demo check is read-only.
+
+```sh
+uv run --locked pytest -q tests/integration/test_directories_postgres.py
+uv run --locked pytest -q tests/test_directories_validation.py
+make db-smoke
+```
+
+Run the B09 metering checks with the same databases, grants and demo seed.
+`0006_metering` adds equipment, channels, reading revisions, periods, tariff versions,
+daily weather, D07 baseline/indicator/M&V tables and the `v_consumption_intervals` and
+`v_monthly_consumption` views. The runtime role receives read access to the new tables
+and views, `UPDATE (custom, updated_at)` on `equipment` and `INSERT` only on the
+lazy-creation columns of `reading_periods` (`id`, `office_id`, `month`, `created_at`,
+`updated_at`); `status` and `version` stay on their database defaults `open` and `1`.
+The B09 suite creates and removes its own synthetic channels, tariffs and periods.
+
+```sh
+uv run --locked pytest -q tests/integration/test_metering_postgres.py
+uv run --locked pytest -q tests/test_metering_validation.py
+make db-smoke
+```
+
+Run the B08 photo, attendance, comfort and profile checks with the same databases and
+grants. `0007_b08` adds `visitor_counts`, `comfort_reports`, `attachments` and
+`attachment_links` plus the account profile columns. The runtime role may update only
+the profile columns of `users` (`full_name`, `position`, `work_email`,
+`normalized_email`, `notifications_enabled`, `version`, `updated_at`); account status,
+password hashes and assignments stay outside these grants.
+
+Photo bytes live on a private backend volume, never in PostgreSQL. Set
+`FILE_STORAGE_DIR` to a writable directory (Compose uses the named `files_data` volume
+at `/var/lib/postcode/files`). Uploads are accepted up to 12 MiB of real JPEG, PNG or
+WebP content, and the frontend proxy allows a 16 MiB multipart body. Photo purposes
+follow the accepting commands: `branch_photo` for M/R, `reading_photo` for E,
+`incident_photo` for E/M/Z and `visit_proof` for E. Files are written under a
+per-database subdirectory with a hash suffix, so a primary and a demo database sharing
+one volume do not expose each other's bytes even when their names sanitize to the same
+text. Existing rows keep their original storage key. Keep `FILE_STORAGE_DIR` while
+PostgreSQL is preserved: metadata without the volume makes existing photos return
+`404`.
+
+```sh
+export FILE_STORAGE_DIR=/tmp/postcode-b08-files
+uv run --locked pytest -q tests/integration/test_b08_postgres.py
+make db-smoke
+```
+
+The B08 suite uploads synthetic images, binds them to `PATCH /branches/{id}`, and
+recreates the backend client against the same database and directory to verify that
+linked content survives a restart. It removes its own synthetic records.
+
+Run the B11 equipment and reading checks with the same databases and grants. B11 adds
+`GET/POST /equipment`, `GET/PATCH /equipment/{id}`,
+`POST /equipment/{id}/replace`, `POST /equipment/{id}/archive`,
+`GET/POST /readings`, `GET/PATCH /readings/{id}`, `POST /readings/validate` and
+`GET /branches/{id}/periods/{month}`. Equipment commands are Z-only; manual readings
+and corrections are E-only. The runtime role needs `SELECT, INSERT, UPDATE` on
+`equipment` and `readings`, `SELECT, INSERT` plus `UPDATE (serial)` on `meters`, and
+the B08 attachment grants for `reading_photo`. A channel keeps its serial number in
+`meters` per `docs/DATABASE.md`; `PATCH /equipment/{id}` writes that column and the
+card projection reads it. Equipment without a channel keeps the serial in
+`equipment`.
+
+B11-R1 and B11-R2 enforce the following rules:
+
+- A cumulative value below the previous active reading, or below `meters.initial_value`
+  when no predecessor exists, is a blocking `VALUE_DECREASE` error for manual input,
+  edit, import, replacement and correction previews. Equality at either neighbour stays
+  valid. `acknowledged_warnings` never clears a blocking error. The replacement and
+  archive commands use the same bound under the office lock, so a closing `final` can no
+  longer create a negative interval.
+- POST and PATCH check the target month and the month of the nearest following active
+  reading under the office row lock. A closed interval gives `409 PERIOD_CLOSED` with
+  no reading row, revision, attachment link or audit event.
+- The correction preview of M additionally requires at least one closed affected
+  interval: the current month or the month of the nearest following reading. With both
+  open it returns the blocking `PERIOD_OPEN` reason. A correction may lower the corrected
+  value relative to its old value while the proposed value stays inside both cumulative
+  boundaries; the `VALUE_DECREASE` and `VALUE_ABOVE_NEXT` errors still apply.
+- The journal returns only the active revision of each logical reading; technical
+  baseline/final rows remain visible. Previously issued revision IDs keep resolving to
+  the current active revision, and a stale `If-Match` on an available reading gives
+  `412 VERSION_CONFLICT`. `allowed_actions` reflects the author, the point state, the
+  branch state and both periods. A detail read takes a shared lock on the office row
+  from the scope check through the card and history queries, so the card, its revisions,
+  the ETag and the scope decision come from one consistent pre- or post-edit snapshot.
+- A month is complete for a continuing channel only with an active ordinary reading on
+  the last calendar day; a series retired inside the month needs the special final
+  reading on the retirement date. A baseline, a mid-month reading or a new series'
+  baseline on the last day leaves the channel in `missing_meter_ids`. `close_due_on` is
+  currently the fifth day of the next month until B13 adds `close_day_of_next_month`.
+- The date-gap threshold (35 days) and the anomaly factor (3x the average positive
+  growth) are temporary, unapproved constants; the acknowledgement mechanism is
+  covered by the PostgreSQL regressions.
+
+For the synthetic G2 stand, run the idempotent seed against the demo database, then
+use the demo employee session through the same proxy origin:
+
+```sh
+uv run --locked pytest -q tests/integration/test_b11_postgres.py
+G2_DATABASE_URL="$DEMO_DATABASE_URL" uv run --locked python scripts/seed_g2.py
+```
+
+G2 seeds a separate channel for office 1201 and 1202, a meter kind, a water resource
+and the 42.50 tariff, plus October baselines. The employee of 1201 can validate and
+create `100.00 → 101.00` (consumption `1.00`, cost `42.50`), while the 1202 channel
+stays outside that actor's scope. Missing tariff leaves `cost_rub` empty. Reading
+photo links use the B08 private volume, and typed reading fields use the B07
+definitions with author and open-period checks.
+
 The R3 preflight regressions also need `POSTGRES_ADMIN_URL` (the disposable server's
 `postgres` database), `APP_ROLE`, `APP_PASSWORD`, and `MIGRATOR_ROLE`. These must match
 the runtime and migration DSNs above. Run `uv run --locked pytest -q tests/integration`

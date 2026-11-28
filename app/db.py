@@ -83,8 +83,44 @@ def limited_runtime_role(db: Connection | Session, role: str | None = None) -> b
                 ('building_norm_factors',ARRAY['SELECT']),
                 ('organizations',ARRAY['SELECT']),
                 ('service_zones',ARRAY['SELECT']),
-                ('office_responsibles',ARRAY['SELECT','INSERT','UPDATE'])
+                ('office_responsibles',ARRAY['SELECT','INSERT','UPDATE']),
+                ('dictionaries',ARRAY['SELECT']),
+                ('dictionary_items',ARRAY['SELECT','INSERT','UPDATE']),
+                ('custom_field_definitions',ARRAY['SELECT','INSERT','UPDATE']),
+                ('equipment',ARRAY['SELECT','INSERT','UPDATE']),
+                ('meters',ARRAY['SELECT','INSERT']),
+                ('readings',ARRAY['SELECT','INSERT','UPDATE']),
+                ('reading_periods',ARRAY['SELECT']),
+                ('tariffs',ARRAY['SELECT']),
+                ('weather',ARRAY['SELECT']),
+                ('baselines',ARRAY['SELECT']),
+                ('energy_indicators',ARRAY['SELECT']),
+                ('mv_results',ARRAY['SELECT']),
+                ('visitor_counts',ARRAY['SELECT','INSERT','UPDATE']),
+                ('comfort_reports',ARRAY['SELECT','INSERT']),
+                ('attachments',ARRAY['SELECT','INSERT']),
+                ('attachment_links',ARRAY['SELECT','INSERT','UPDATE']),
+                ('v_consumption_intervals',ARRAY['SELECT']),
+                ('v_monthly_consumption',ARRAY['SELECT'])
             ) AS matrix(name,rights)
+        ), allowed_columns(name,column_name,rights) AS (
+            SELECT name, column_name, rights FROM (VALUES
+                ('equipment','custom',ARRAY['UPDATE']),
+                ('equipment','updated_at',ARRAY['UPDATE']),
+                ('meters','serial',ARRAY['UPDATE']),
+                ('reading_periods','id',ARRAY['INSERT']),
+                ('reading_periods','office_id',ARRAY['INSERT']),
+                ('reading_periods','month',ARRAY['INSERT']),
+                ('reading_periods','created_at',ARRAY['INSERT']),
+                ('reading_periods','updated_at',ARRAY['INSERT']),
+                ('users','full_name',ARRAY['UPDATE']),
+                ('users','position',ARRAY['UPDATE']),
+                ('users','work_email',ARRAY['UPDATE']),
+                ('users','normalized_email',ARRAY['UPDATE']),
+                ('users','notifications_enabled',ARRAY['UPDATE']),
+                ('users','version',ARRAY['UPDATE']),
+                ('users','updated_at',ARRAY['UPDATE'])
+            ) AS column_matrix(name,column_name,rights)
         )
         SELECT NOT EXISTS (
             SELECT 1 FROM pg_database d, runtime r,
@@ -117,10 +153,15 @@ def limited_runtime_role(db: Connection | Session, role: str | None = None) -> b
             UNION ALL
             SELECT 1 FROM pg_attribute col JOIN pg_class c ON c.oid=col.attrelid
             JOIN namespaces n ON n.oid=c.relnamespace
-            JOIN allowed v ON v.name=c.relname, runtime r,
-                LATERAL aclexplode(col.attacl) a
-            WHERE a.grantee IN (0,r.oid)
-                AND (NOT a.privilege_type=ANY(v.rights) OR a.is_grantable)
+                AND n.nspname !~ '^pg_' AND n.nspname <> 'information_schema'
+            LEFT JOIN allowed_columns ac ON ac.name=c.relname AND ac.column_name=col.attname,
+                runtime r, LATERAL aclexplode(col.attacl) a
+            WHERE (
+                a.grantee = 0
+                OR (a.grantee = r.oid
+                    AND (ac.rights IS NULL OR NOT a.privilege_type=ANY(ac.rights)
+                         OR a.is_grantable))
+            )
         )
     """),
         {"role": role},

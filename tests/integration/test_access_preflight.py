@@ -132,6 +132,13 @@ def test_privileged_runtime_rejected_before_mutation(admin, database, grant, rev
             conn.execute(text(revoke.format(**args)))
             if grant.startswith("ALTER TABLE"):
                 conn.execute(text(f"GRANT SELECT ON users TO {args['role']}"))
+                # B08 profile writes need these column grants after ownership is restored.
+                conn.execute(
+                    text(
+                        "GRANT UPDATE (full_name, position, work_email, normalized_email, "
+                        f"notifications_enabled, version, updated_at) ON users TO {args['role']}"
+                    )
+                )
         audit.dispose()
 
 

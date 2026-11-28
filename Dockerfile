@@ -15,9 +15,11 @@ RUN uv sync --locked --python 3.12 --no-dev --no-install-project
 COPY app ./app
 COPY docker/prepare_db_access.py ./docker/prepare_db_access.py
 COPY docker/prepare_demo_db.py ./docker/prepare_demo_db.py
-COPY scripts/bootstrap_user.py scripts/seed_demo.py ./scripts/
+COPY scripts/bootstrap_user.py scripts/seed_demo.py scripts/seed_g2.py ./scripts/
 
-RUN useradd --create-home --uid 10001 appuser && chown -R appuser:appuser /app
+RUN useradd --create-home --uid 10001 appuser \
+    && mkdir -p /var/lib/postcode/files \
+    && chown -R appuser:appuser /app /var/lib/postcode
 USER appuser
 EXPOSE 8000
 CMD ["/app/.venv/bin/uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
